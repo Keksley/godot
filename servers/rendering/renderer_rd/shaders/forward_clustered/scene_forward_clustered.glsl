@@ -1106,7 +1106,17 @@ vec4 fog_process(vec3 vertex) {
 		vec3 sky_fog_color = vec3(0.0);
 		vec3 cube_view = scene_data_block.data.radiance_inverse_xform * vertex;
 		// mip_level always reads from the second mipmap and higher so the fog is always slightly blurred
-		float mip_level = mix(1.0 / MAX_ROUGHNESS_LOD, 1.0, 1.0 - (abs(vertex.z) - scene_data_block.data.z_near) / (scene_data_block.data.z_far - scene_data_block.data.z_near));
+		// Traivell: blur fades with fog density, not with camera far. With far = 16 km a mountain 1-2 km away got the most
+		// blurred mip (averaged, pale sky) and was cut out against the sharp sky behind it. Where the fog is thick, its
+		// color now comes from the same sharp sky the object dissolves into. Depth fog: by fog progress (with its curve);
+		// exponential fog: by distance to fog_depth_end (z_far when unset).
+		float fog_progress;
+		if (sc_use_depth_fog()) {
+			fog_progress = pow(smoothstep(scene_data_block.data.fog_depth_begin, scene_data_block.data.fog_depth_end, length(vertex)), scene_data_block.data.fog_depth_curve);
+		} else {
+			fog_progress = clamp(length(vertex) / max(scene_data_block.data.fog_depth_end, 0.001), 0.0, 1.0);
+		}
+		float mip_level = mix(1.0 / MAX_ROUGHNESS_LOD, 1.0, 1.0 - fog_progress);
 #ifdef USE_RADIANCE_OCTMAP_ARRAY
 		float roughness_lod, blend;
 		blend = modf(mip_level * MAX_ROUGHNESS_LOD, roughness_lod);
