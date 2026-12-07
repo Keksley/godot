@@ -31,6 +31,7 @@
 #pragma once
 
 #include "core/io/resource.h"
+#include "scene/resources/curve.h"
 #include "scene/resources/texture.h"
 
 class Sky;
@@ -196,8 +197,10 @@ private:
 	float fog_depth_curve = 1.0;
 	float fog_depth_begin = 10.0;
 	float fog_depth_end = 100.0;
+	Ref<Curve> fog_depth_shape;
 
 	void _update_fog_depth();
+	void _update_fog_depth_shape();
 
 	// Volumetric Fog
 	bool volumetric_fog_enabled = false;
@@ -408,6 +411,8 @@ public:
 	float get_fog_depth_begin() const;
 	void set_fog_depth_end(float p_end);
 	float get_fog_depth_end() const;
+	void set_fog_depth_shape(const Ref<Curve> &p_shape);
+	Ref<Curve> get_fog_depth_shape() const;
 
 	// Volumetric Fog
 	void set_volumetric_fog_enabled(bool p_enable);

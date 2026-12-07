@@ -11,6 +11,7 @@
 #define SCENE_DATA_FLAGS_USE_UV2_MATERIAL (1 << 5)
 #define SCENE_DATA_FLAGS_USE_PANCAKE_SHADOWS (1 << 6)
 #define SCENE_DATA_FLAGS_IN_SHADOW_PASS (1 << 7)
+#define SCENE_DATA_FLAGS_USE_FOG_DEPTH_SHAPE (1 << 8)
 
 struct SceneData {
 	mat4 projection_matrix;
@@ -81,4 +82,7 @@ struct SceneData {
 	float IBL_exposure_normalization;
 	uint camera_visible_layers;
 	float pass_alpha_multiplier;
+
+	// Traivell: Environment.fog_depth_shape, 64 samples at t = (i / 63)^2 of the begin..end range (denser near the camera).
+	vec4 fog_depth_shape[16];
 };

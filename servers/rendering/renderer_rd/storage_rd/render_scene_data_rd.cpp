@@ -216,6 +216,13 @@ void RenderSceneDataRD::update_ubo(RID p_uniform_buffer, RSE::ViewportDebugDraw 
 		ubo.fog_depth_curve = render_scene_render->environment_get_fog_depth_curve(p_env);
 		ubo.fog_depth_end = render_scene_render->environment_get_fog_depth_end(p_env) > 0.0 ? render_scene_render->environment_get_fog_depth_end(p_env) : ubo.z_far;
 		ubo.fog_depth_begin = MIN(render_scene_render->environment_get_fog_depth_begin(p_env), ubo.fog_depth_end - 0.001);
+		{
+			const Vector<float> shape = render_scene_render->environment_get_fog_depth_shape(p_env);
+			if (shape.size() == RS::FOG_DEPTH_SHAPE_SAMPLES) {
+				ubo.flags |= SCENE_DATA_FLAGS_USE_FOG_DEPTH_SHAPE;
+				memcpy(ubo.fog_depth_shape, shape.ptr(), sizeof(ubo.fog_depth_shape));
+			}
+		}
 
 		Color fog_color = render_scene_render->environment_get_fog_light_color(p_env).srgb_to_linear();
 		float fog_energy = render_scene_render->environment_get_fog_light_energy(p_env);

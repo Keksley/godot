@@ -30,6 +30,8 @@
 
 #include "environment_storage.h"
 
+#include "servers/rendering/rendering_server.h"
+
 #ifdef DEBUG_ENABLED
 #include "core/os/os.h"
 #endif
@@ -428,6 +430,19 @@ void RendererEnvironmentStorage::environment_set_fog_depth(RID p_env, float p_cu
 	env->fog_depth_curve = p_curve;
 	env->fog_depth_begin = p_begin;
 	env->fog_depth_end = p_end;
+}
+
+void RendererEnvironmentStorage::environment_set_fog_depth_shape(RID p_env, const Vector<float> &p_samples) {
+	Environment *env = environment_owner.get_or_null(p_env);
+	ERR_FAIL_NULL(env);
+	ERR_FAIL_COND_MSG(!p_samples.is_empty() && p_samples.size() != RS::FOG_DEPTH_SHAPE_SAMPLES, "Fog depth shape must be empty or have RenderingServer.FOG_DEPTH_SHAPE_SAMPLES values.");
+	env->fog_depth_shape = p_samples;
+}
+
+Vector<float> RendererEnvironmentStorage::environment_get_fog_depth_shape(RID p_env) const {
+	Environment *env = environment_owner.get_or_null(p_env);
+	ERR_FAIL_NULL_V(env, Vector<float>());
+	return env->fog_depth_shape;
 }
 
 float RendererEnvironmentStorage::environment_get_fog_depth_curve(RID p_env) const {

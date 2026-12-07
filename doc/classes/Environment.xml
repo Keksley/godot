@@ -101,6 +101,9 @@
 		<member name="fog_depth_end" type="float" setter="set_fog_depth_end" getter="get_fog_depth_end" default="100.0">
 			The fog's depth end distance from the camera. If this value is set to [code]0[/code], it will be equal to the current camera's [member Camera3D.far] value. Only available when [member fog_mode] is set to [constant FOG_MODE_DEPTH].
 		</member>
+		<member name="fog_depth_shape" type="Curve" setter="set_fog_depth_shape" getter="get_fog_depth_shape">
+			Custom depth fog shape (Traivell fork). The curve's domain is mapped linearly to [member fog_depth_begin]..[member fog_depth_end], its value is the fog amount multiplied by [member fog_density]. When set, [member fog_depth_curve] is ignored. Only available when [member fog_mode] is set to [constant FOG_MODE_DEPTH].
+		</member>
 		<member name="fog_enabled" type="bool" setter="set_fog_enabled" getter="is_fog_enabled" default="false">
 			If [code]true[/code], fog effects are enabled.
 		</member>

@@ -162,6 +162,8 @@ public:
 	// Depth Fog
 	void environment_set_fog_depth(RID p_env, float p_curve, float p_begin, float p_end);
 	float environment_get_fog_depth_curve(RID p_env) const;
+	void environment_set_fog_depth_shape(RID p_env, const Vector<float> &p_samples);
+	Vector<float> environment_get_fog_depth_shape(RID p_env) const;
 	float environment_get_fog_depth_begin(RID p_env) const;
 	float environment_get_fog_depth_end(RID p_env) const;
 

@@ -1380,6 +1380,14 @@
 				Configures fog depth for the specified environment RID. Only has an effect when the fog mode of the environment is [constant ENV_FOG_MODE_DEPTH]. See [code]fog_depth_*[/code] properties in [Environment] for more information.
 			</description>
 		</method>
+		<method name="environment_set_fog_depth_shape">
+			<return type="void" />
+			<param index="0" name="env" type="RID" />
+			<param index="1" name="samples" type="PackedFloat32Array" />
+			<description>
+				Sets the depth fog shape (Traivell fork): empty, or 64 values at [code]t = (i / 63)^2[/code] of the fog depth begin..end range. See [member Environment.fog_depth_shape].
+			</description>
+		</method>
 		<method name="environment_set_glow">
 			<return type="void" />
 			<param index="0" name="env" type="RID" />

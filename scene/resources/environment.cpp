@@ -913,6 +913,42 @@ void Environment::_update_fog_depth() {
 			fog_depth_end);
 }
 
+// Traivell: custom depth fog shape. X = curve domain mapped linearly to fog_depth_begin..fog_depth_end, Y = fog amount
+// (multiplied by fog_density). Baked to RS::FOG_DEPTH_SHAPE_SAMPLES samples at t = u^2, so the first meters get most samples.
+void Environment::set_fog_depth_shape(const Ref<Curve> &p_shape) {
+	if (fog_depth_shape == p_shape) {
+		return;
+	}
+	if (fog_depth_shape.is_valid()) {
+		fog_depth_shape->disconnect_changed(callable_mp(this, &Environment::_update_fog_depth_shape));
+	}
+	fog_depth_shape = p_shape;
+	if (fog_depth_shape.is_valid()) {
+		fog_depth_shape->connect_changed(callable_mp(this, &Environment::_update_fog_depth_shape));
+	}
+	_update_fog_depth_shape();
+}
+
+Ref<Curve> Environment::get_fog_depth_shape() const {
+	return fog_depth_shape;
+}
+
+void Environment::_update_fog_depth_shape() {
+	Vector<float> samples;
+	if (fog_depth_shape.is_valid()) {
+		const int n = RS::FOG_DEPTH_SHAPE_SAMPLES;
+		samples.resize(n);
+		float *w = samples.ptrw();
+		const real_t d0 = fog_depth_shape->get_min_domain();
+		const real_t d1 = fog_depth_shape->get_max_domain();
+		for (int i = 0; i < n; i++) {
+			const real_t u = real_t(i) / real_t(n - 1);
+			w[i] = MAX(0.0f, float(fog_depth_shape->sample_baked(d0 + u * u * (d1 - d0))));
+		}
+	}
+	RS::get_singleton()->environment_set_fog_depth_shape(environment, samples);
+}
+
 // Volumetric Fog
 
 void Environment::_update_volumetric_fog() {
@@ -1115,7 +1151,7 @@ void Environment::_validate_property(PropertyInfo &p_property) const {
 		return;
 	}
 
-	if (p_property.name == "fog_depth_curve" || p_property.name == "fog_depth_begin" || p_property.name == "fog_depth_end") {
+	if (p_property.name == "fog_depth_curve" || p_property.name == "fog_depth_begin" || p_property.name == "fog_depth_end" || p_property.name == "fog_depth_shape") {
 		if (fog_mode == FOG_MODE_EXPONENTIAL) {
 			p_property.usage = PROPERTY_USAGE_NO_EDITOR;
 		}
@@ -1514,6 +1550,8 @@ void Environment::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_fog_depth_begin"), &Environment::get_fog_depth_begin);
 	ClassDB::bind_method(D_METHOD("set_fog_depth_end", "end"), &Environment::set_fog_depth_end);
 	ClassDB::bind_method(D_METHOD("get_fog_depth_end"), &Environment::get_fog_depth_end);
+	ClassDB::bind_method(D_METHOD("set_fog_depth_shape", "shape"), &Environment::set_fog_depth_shape);
+	ClassDB::bind_method(D_METHOD("get_fog_depth_shape"), &Environment::get_fog_depth_shape);
 
 	ADD_GROUP("Fog", "fog_");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "fog_enabled", PROPERTY_HINT_GROUP_ENABLE), "set_fog_enabled", "is_fog_enabled");
@@ -1531,6 +1569,7 @@ void Environment::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "fog_depth_curve", PROPERTY_HINT_EXP_EASING), "set_fog_depth_curve", "get_fog_depth_curve");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "fog_depth_begin", PROPERTY_HINT_RANGE, "0,4000,0.1,or_greater,or_less,suffix:m"), "set_fog_depth_begin", "get_fog_depth_begin");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "fog_depth_end", PROPERTY_HINT_RANGE, "0,4000,0.1,or_greater,or_less,suffix:m"), "set_fog_depth_end", "get_fog_depth_end");
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "fog_depth_shape", PROPERTY_HINT_RESOURCE_TYPE, "Curve"), "set_fog_depth_shape", "get_fog_depth_shape");
 
 	ClassDB::bind_method(D_METHOD("set_volumetric_fog_enabled", "enabled"), &Environment::set_volumetric_fog_enabled);
 	ClassDB::bind_method(D_METHOD("is_volumetric_fog_enabled"), &Environment::is_volumetric_fog_enabled);
