@@ -1064,6 +1064,20 @@ vec4 volumetric_fog_process(vec2 screen_uv, float z) {
 	return texture(sampler3D(volumetric_fog_texture, SAMPLER_LINEAR_CLAMP), fog_pos);
 }
 
+// Traivell: depth fog amount before fog_density. With Environment.fog_depth_shape: the baked curve (64 samples at t = u^2),
+// otherwise the stock pow(smoothstep(begin, end, d), fog_depth_curve).
+float fog_depth_progress(float dist) {
+	if (bool(scene_data_block.data.flags & SCENE_DATA_FLAGS_USE_FOG_DEPTH_SHAPE)) {
+		float t = clamp((dist - scene_data_block.data.fog_depth_begin) / max(scene_data_block.data.fog_depth_end - scene_data_block.data.fog_depth_begin, 0.001), 0.0, 1.0);
+		float x = sqrt(t) * 63.0;
+		int i = min(int(x), 62);
+		float a = scene_data_block.data.fog_depth_shape[i >> 2][i & 3];
+		float b = scene_data_block.data.fog_depth_shape[(i + 1) >> 2][(i + 1) & 3];
+		return mix(a, b, x - float(i));
+	}
+	return pow(smoothstep(scene_data_block.data.fog_depth_begin, scene_data_block.data.fog_depth_end, dist), scene_data_block.data.fog_depth_curve);
+}
+
 vec4 fog_process(vec3 vertex) {
 	vec3 fog_color = scene_data_block.data.fog_light_color;
 
@@ -1077,7 +1091,7 @@ vec4 fog_process(vec3 vertex) {
 		// exponential fog: by distance to fog_depth_end (z_far when unset).
 		float fog_progress;
 		if (sc_use_depth_fog()) {
-			fog_progress = pow(smoothstep(scene_data_block.data.fog_depth_begin, scene_data_block.data.fog_depth_end, length(vertex)), scene_data_block.data.fog_depth_curve);
+			fog_progress = clamp(fog_depth_progress(length(vertex)), 0.0, 1.0);
 		} else {
 			fog_progress = clamp(length(vertex) / max(scene_data_block.data.fog_depth_end, 0.001), 0.0, 1.0);
 		}
@@ -1113,8 +1127,7 @@ vec4 fog_process(vec3 vertex) {
 	float fog_amount = 0.0;
 
 	if (sc_use_depth_fog()) {
-		float fog_z = smoothstep(scene_data_block.data.fog_depth_begin, scene_data_block.data.fog_depth_end, length(vertex));
-		float fog_quad_amount = pow(fog_z, scene_data_block.data.fog_depth_curve) * scene_data_block.data.fog_density;
+		float fog_quad_amount = fog_depth_progress(length(vertex)) * scene_data_block.data.fog_density;
 		fog_amount = fog_quad_amount;
 	} else {
 		fog_amount = 1 - exp(min(0.0, -length(vertex) * scene_data_block.data.fog_density));

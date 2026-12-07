@@ -31,6 +31,7 @@
 #pragma once
 
 #include "servers/rendering/renderer_scene_render.h"
+#include "servers/rendering/rendering_server.h"
 #include "servers/rendering/storage/render_scene_data.h"
 
 // This is a container for data related to rendering a single frame of a viewport where we load this data into a UBO
@@ -112,6 +113,7 @@ private:
 		SCENE_DATA_FLAGS_USE_UV2_MATERIAL = 1 << 6,
 		SCENE_DATA_FLAGS_USE_PANCAKE_SHADOWS = 1 << 7,
 		SCENE_DATA_FLAGS_IN_SHADOW_PASS = 1 << 8, // Only used by Forward+ renderer.
+		SCENE_DATA_FLAGS_USE_FOG_DEPTH_SHAPE = 1 << 9, // Traivell: fog_depth_shape is valid.
 		SCENE_DATA_FLAGS_MAX
 	};
 
@@ -185,6 +187,8 @@ private:
 		float IBL_exposure_normalization; // Adjusts for baked exposure.
 		uint32_t camera_visible_layers;
 		float pass_alpha_multiplier;
+
+		float fog_depth_shape[RenderingServer::FOG_DEPTH_SHAPE_SAMPLES]; // Traivell: 16 vec4s, see scene_data_inc.glsl.
 	};
 
 	struct UBODATA {

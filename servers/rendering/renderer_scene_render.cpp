@@ -324,6 +324,14 @@ float RendererSceneRender::environment_get_fog_depth_curve(RID p_env) const {
 	return environment_storage.environment_get_fog_depth_curve(p_env);
 }
 
+void RendererSceneRender::environment_set_fog_depth_shape(RID p_env, const Vector<float> &p_samples) {
+	environment_storage.environment_set_fog_depth_shape(p_env, p_samples);
+}
+
+Vector<float> RendererSceneRender::environment_get_fog_depth_shape(RID p_env) const {
+	return environment_storage.environment_get_fog_depth_shape(p_env);
+}
+
 float RendererSceneRender::environment_get_fog_depth_begin(RID p_env) const {
 	return environment_storage.environment_get_fog_depth_begin(p_env);
 }
