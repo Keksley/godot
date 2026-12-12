@@ -5499,6 +5499,9 @@ RenderForwardClustered::RenderForwardClustered() {
 #endif
 #ifdef XESS_ENABLED
 	xess_effect = memnew(RendererRD::XeSSEffect);
+	// The first SUPPORTS_XESS query makes a test context on the device: make it here, at start-up, so that scripts
+	// asking later (from the main thread, while the renderer runs on its own) only read the cached answer.
+	RD::get_singleton()->has_feature(RD::SUPPORTS_XESS);
 #endif
 #ifdef DLSS_ENABLED
 	if (RD::get_singleton()->has_feature(RD::SUPPORTS_DLSS)) {

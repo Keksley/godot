@@ -30,10 +30,10 @@
 
 // Every NGX call, for Vulkan and Direct3D 12. Built against NVIDIA's DLSS SDK
 // (its include/ folder) and Vulkan's headers only, without Godot's, so that
-// MSVC can build it on its own as patina_ngx.dll (ngx_bridge.h):
+// MSVC can build it on its own as traidot_ngx.dll (ngx_bridge.h):
 //   cl /O2 /MT /EHsc /LD /DNGX_BRIDGE_BUILD_DLL /I<SDK>/include
 //      /I<godot>/thirdparty/vulkan/include ngx_bridge.cpp
-//      /link <SDK>/lib/Windows_x86_64/x64/nvsdk_ngx_s.lib /OUT:patina_ngx.dll
+//      /link <SDK>/lib/Windows_x86_64/x64/nvsdk_ngx_s.lib /OUT:traidot_ngx.dll
 
 #include "ngx_bridge.h"
 
@@ -97,8 +97,11 @@ uint32_t get_capability_parameters() {
 	return result;
 }
 
-// DLSS's quality modes differ in the range of render sizes they take: the
-// first mode whose range holds the render size, best quality first.
+// The quality mode whose optimal render size is nearest to ours. The mode picks
+// the network preset (DLSS 310: K for Quality and Balanced, M for Performance,
+// L for Ultra Performance), and every mode's range of render sizes is wide
+// (Quality takes a third to all of the output), so the first mode whose range
+// holds the size would be Quality at every scale. Traivell, 2026-12-12.
 NVSDK_NGX_PerfQuality_Value dlss_quality(const NGXBridgeDLSS *p_params) {
 	if (p_params->render_width >= p_params->output_width) {
 		return NVSDK_NGX_PerfQuality_Value_DLAA;
@@ -109,16 +112,23 @@ NVSDK_NGX_PerfQuality_Value dlss_quality(const NGXBridgeDLSS *p_params) {
 		NVSDK_NGX_PerfQuality_Value_MaxPerf,
 		NVSDK_NGX_PerfQuality_Value_UltraPerformance,
 	};
+	NVSDK_NGX_PerfQuality_Value best = NVSDK_NGX_PerfQuality_Value_MaxQuality;
+	unsigned int best_distance = 0xFFFFFFFFu;
 	for (NVSDK_NGX_PerfQuality_Value mode : modes) {
 		unsigned int optimal_width = 0, optimal_height = 0, max_width = 0, max_height = 0, min_width = 0, min_height = 0;
 		float sharpness = 0.0;
 		NVSDK_NGX_Result result = NGX_DLSS_GET_OPTIMAL_SETTINGS(state.parameters, p_params->output_width, p_params->output_height, mode,
 				&optimal_width, &optimal_height, &max_width, &max_height, &min_width, &min_height, &sharpness);
-		if (!NVSDK_NGX_FAILED(result) && p_params->render_width >= min_width && p_params->render_width <= max_width && p_params->render_height >= min_height && p_params->render_height <= max_height) {
-			return mode;
+		if (NVSDK_NGX_FAILED(result) || optimal_width == 0) {
+			continue;
+		}
+		unsigned int distance = optimal_width > p_params->render_width ? optimal_width - p_params->render_width : p_params->render_width - optimal_width;
+		if (distance < best_distance) {
+			best_distance = distance;
+			best = mode;
 		}
 	}
-	return NVSDK_NGX_PerfQuality_Value_MaxQuality;
+	return best;
 }
 
 NVSDK_NGX_Resource_VK vulkan_resource(const NGXBridgeImage &p_image, bool p_read_write) {

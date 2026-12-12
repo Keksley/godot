@@ -75,7 +75,7 @@ bool NGXLibrary::_load() {
 	// NVIDIA's NGX library is for MSVC only: the bridge is its own DLL.
 	HMODULE module = nullptr;
 	for (const String &folder : _ngx_folders()) {
-		String candidate = folder.path_join("patina_ngx.dll");
+		String candidate = folder.path_join("traidot_ngx.dll");
 		if (!FileAccess::exists(candidate)) {
 			continue;
 		}
@@ -86,7 +86,7 @@ bool NGXLibrary::_load() {
 		}
 	}
 	if (module == nullptr) {
-		print_verbose("NGX: patina_ngx.dll not found, DLSS is not available.");
+		print_verbose("NGX: traidot_ngx.dll not found, DLSS is not available.");
 		return false;
 	}
 	auto get_proc = [module](auto &r_function, const char *p_name) {

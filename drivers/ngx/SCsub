@@ -6,7 +6,7 @@ Import("env")
 env_ngx = env.Clone()
 
 # The engine side of NVIDIA's NGX (DLSS). On Windows the bridge to NGX is
-# patina_ngx.dll, built with MSVC from ngx_bridge.cpp and loaded at run time;
+# traidot_ngx.dll, built with MSVC from ngx_bridge.cpp and loaded at run time;
 # elsewhere ngx_bridge.cpp is compiled in, against NVIDIA's DLSS SDK
 # (dlss_sdk_path) and Vulkan's headers.
 sources = ["ngx_library.cpp"]

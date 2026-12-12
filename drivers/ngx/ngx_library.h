@@ -38,7 +38,7 @@
 
 // NVIDIA NGX, the runtime behind DLSS, through our bridge (ngx_bridge.h):
 // compiled into the engine on Linux (SCons `dlss_sdk_path`), loaded from
-// patina_ngx.dll at run time on Windows (NGX_BRIDGE_DLL; beside the
+// traidot_ngx.dll at run time on Windows (NGX_BRIDGE_DLL; beside the
 // executable, then in the project's folder). NVIDIA's DLSS runtime
 // (libnvidia-ngx-dlss.so.<version>, nvngx_dlss.dll) is looked for in the same
 // folders. NGX serves one device: the first one the Vulkan or Direct3D 12

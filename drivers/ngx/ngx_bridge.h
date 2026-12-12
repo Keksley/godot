@@ -37,7 +37,7 @@
 //   links NVIDIA's libnvsdk_ngx.a.
 // - Windows: NVIDIA ships only MSVC static libraries (nvsdk_ngx_s.lib), which
 //   MinGW cannot link, so ngx_bridge.cpp is built with MSVC as its own DLL
-//   (patina_ngx.dll, NGX_BRIDGE_BUILD_DLL) and the engine loads it at run
+//   (traidot_ngx.dll, NGX_BRIDGE_BUILD_DLL) and the engine loads it at run
 //   time (ngx_library.cpp). Without the DLL the engine has no DLSS.
 //
 // Handles are passed as void * (VkInstance, ID3D12Device *, ...) or uint64_t
