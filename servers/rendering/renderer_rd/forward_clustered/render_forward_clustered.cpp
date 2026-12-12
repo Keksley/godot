@@ -2033,6 +2033,7 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
 
 		color_framebuffer = rb_data->get_color_pass_fb(color_pass_flags);
 		color_only_framebuffer = rb_data->get_color_only_fb();
+		rb->refresh_samplers_if_needed();
 		samplers = rb->get_samplers();
 	}
 

@@ -2704,6 +2704,10 @@ MaterialStorage::Samplers MaterialStorage::samplers_rd_allocate(float p_mipmap_b
 	samplers.use_nearest_mipmap_filter = GLOBAL_GET_CACHED(bool, "rendering/textures/default_filters/use_nearest_mipmap_filter");
 
 	RD::SamplerFilter mip_filter = samplers.use_nearest_mipmap_filter ? RD::SAMPLER_FILTER_NEAREST : RD::SAMPLER_FILTER_LINEAR;
+	// Traidot: при smooth_pixel_textures «пиксельные» сэмплеры с мипами становятся линейными с анизотропией.
+	// Без мипов (filter_nearest — карты данных, LUT) и линейные (эффекты) не трогаются.
+	samplers.smooth_pixel_textures = GLOBAL_GET_CACHED(bool, "rendering/textures/default_filters/smooth_pixel_textures");
+	const RD::SamplerFilter pixel_filter = samplers.smooth_pixel_textures ? RD::SAMPLER_FILTER_LINEAR : RD::SAMPLER_FILTER_NEAREST;
 	float anisotropy_max = float(1 << samplers.anisotropic_filtering_level);
 
 	for (int i = 1; i < RSE::CANVAS_ITEM_TEXTURE_FILTER_MAX; i++) {
@@ -2721,10 +2725,14 @@ MaterialStorage::Samplers MaterialStorage::samplers_rd_allocate(float p_mipmap_b
 					sampler_state.max_lod = 0;
 				} break;
 				case RSE::CANVAS_ITEM_TEXTURE_FILTER_NEAREST_WITH_MIPMAPS: {
-					sampler_state.mag_filter = RD::SAMPLER_FILTER_NEAREST;
-					sampler_state.min_filter = RD::SAMPLER_FILTER_NEAREST;
+					sampler_state.mag_filter = pixel_filter;
+					sampler_state.min_filter = pixel_filter;
 					sampler_state.mip_filter = mip_filter;
 					sampler_state.lod_bias = samplers.mipmap_bias;
+					if (samplers.smooth_pixel_textures) {
+						sampler_state.use_anisotropy = true;
+						sampler_state.anisotropy_max = anisotropy_max;
+					}
 				} break;
 				case RSE::CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS: {
 					sampler_state.mag_filter = RD::SAMPLER_FILTER_LINEAR;
@@ -2734,8 +2742,8 @@ MaterialStorage::Samplers MaterialStorage::samplers_rd_allocate(float p_mipmap_b
 
 				} break;
 				case RSE::CANVAS_ITEM_TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC: {
-					sampler_state.mag_filter = RD::SAMPLER_FILTER_NEAREST;
-					sampler_state.min_filter = RD::SAMPLER_FILTER_NEAREST;
+					sampler_state.mag_filter = pixel_filter;
+					sampler_state.min_filter = pixel_filter;
 					sampler_state.mip_filter = mip_filter;
 					sampler_state.lod_bias = samplers.mipmap_bias;
 					sampler_state.use_anisotropy = true;

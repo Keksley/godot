@@ -31,6 +31,7 @@
 #include "render_scene_buffers_rd.h"
 #include "render_scene_buffers_rd.compat.inc"
 
+#include "core/config/project_settings.h"
 #include "core/object/class_db.h"
 #include "servers/rendering/renderer_rd/storage_rd/texture_storage.h"
 #include "servers/rendering/rendering_device_binds.h"
@@ -122,6 +123,13 @@ void RenderSceneBuffersRD::update_samplers() {
 	RendererRD::MaterialStorage *material_storage = RendererRD::MaterialStorage::get_singleton();
 	material_storage->samplers_rd_free(samplers);
 	samplers = material_storage->samplers_rd_allocate(computed_mipmap_bias, anisotropic_filtering_level);
+}
+
+void RenderSceneBuffersRD::refresh_samplers_if_needed() {
+	const bool smooth = GLOBAL_GET_CACHED(bool, "rendering/textures/default_filters/smooth_pixel_textures");
+	if (samplers.is_valid() && samplers.smooth_pixel_textures != smooth) {
+		update_samplers();
+	}
 }
 
 void RenderSceneBuffersRD::cleanup() {

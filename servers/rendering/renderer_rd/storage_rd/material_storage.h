@@ -126,6 +126,7 @@ public:
 		RID rids[RSE::CANVAS_ITEM_TEXTURE_FILTER_MAX][RSE::CANVAS_ITEM_TEXTURE_REPEAT_MAX];
 		float mipmap_bias = 0.0f;
 		bool use_nearest_mipmap_filter = false;
+		bool smooth_pixel_textures = false; // Traidot: NEAREST_WITH_MIPMAPS* сэмплируются линейно (+анизотропия)
 		int anisotropic_filtering_level = 2;
 
 		_FORCE_INLINE_ RID get_sampler(RSE::CanvasItemTextureFilter p_filter, RSE::CanvasItemTextureRepeat p_repeat) const {

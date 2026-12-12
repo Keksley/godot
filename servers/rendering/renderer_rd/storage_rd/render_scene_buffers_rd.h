@@ -330,6 +330,8 @@ public:
 
 	// Samplers adjusted with the mipmap bias that is best fit for the configuration of these render buffers.
 
+	// Traidot: пересоздать сэмплеры, если сменилась rendering/textures/default_filters/smooth_pixel_textures (зовёт рендерер раз за кадр).
+	void refresh_samplers_if_needed();
 	_FORCE_INLINE_ RendererRD::MaterialStorage::Samplers get_samplers() const {
 		return samplers;
 	}
