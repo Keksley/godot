@@ -1464,6 +1464,11 @@ void RenderForwardClustered::_process_ssao(Ref<RenderSceneBuffersRD> p_render_bu
 	settings.detail = environment_get_ssao_detail(p_environment);
 	settings.horizon = environment_get_ssao_horizon(p_environment);
 	settings.sharpness = environment_get_ssao_sharpness(p_environment);
+	settings.far_radius = environment_get_ssao_far_radius(p_environment);
+	settings.far_begin = environment_get_ssao_far_begin(p_environment);
+	settings.far_length = environment_get_ssao_far_length(p_environment);
+	settings.far_intensity = environment_get_ssao_far_intensity(p_environment);
+	settings.strength = environment_get_ssao_strength(p_environment);
 	settings.full_screen_size = p_render_buffers->get_internal_size();
 
 	ss_effects->ssao_allocate_buffers(p_render_buffers, rb_data->ss_effects_data.ssao, settings);

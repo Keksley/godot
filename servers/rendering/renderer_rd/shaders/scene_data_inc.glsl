@@ -89,4 +89,8 @@ struct SceneData {
 
 	// Traivell: Environment.fog_depth_shape, 64 samples at t = (i / 63)^2 of the begin..end range (denser near the camera).
 	vec4 fog_depth_shape[16];
+	// Traivell: Environment.fog_sun_tint (rgb, linear) and fog_sun_tint_amount (a): Valheim-style fog toward the sun.
+	vec4 fog_sun_tint;
+	// Traivell: Environment.fog_haze_* - x density (base 2, 1/m), y max, z base height (m), w height falloff (m, 0 = none).
+	vec4 fog_haze;
 };

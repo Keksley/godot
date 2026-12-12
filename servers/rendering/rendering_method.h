@@ -217,6 +217,9 @@ public:
 	// Depth Fog
 	virtual void environment_set_fog_depth(RID p_env, float p_curve, float p_begin, float p_end) = 0;
 	virtual void environment_set_fog_depth_shape(RID p_env, const Vector<float> &p_samples) = 0;
+	virtual void environment_set_fog_sun_tint(RID p_env, const Color &p_color, float p_amount) = 0;
+	virtual void environment_set_fog_haze(RID p_env, float p_density, float p_max, float p_height, float p_falloff) = 0;
+	virtual void environment_set_ssao_distance(RID p_env, float p_far_radius, float p_far_begin, float p_far_length, float p_far_intensity, float p_strength) = 0;
 
 	virtual float environment_get_fog_depth_curve(RID p_env) const = 0;
 	virtual float environment_get_fog_depth_begin(RID p_env) const = 0;

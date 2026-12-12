@@ -137,6 +137,12 @@ public:
 		float detail = 0.5;
 		float horizon = 0.06;
 		float sharpness = 0.98;
+		// Traivell (Valheim / Amplify): radius and intensity grow from far_begin over far_length; strength clamps AO.
+		float far_radius = 0.0;
+		float far_begin = 20.0;
+		float far_length = 100.0;
+		float far_intensity = 0.0;
+		float strength = 1.0;
 
 		Size2i full_screen_size;
 	};
@@ -224,7 +230,12 @@ private:
 
 	struct SSEffectsGatherConstants {
 		float rotation_matrices[80]; //5 vec4s * 4
+		// Traivell: SSAO distance scaling (Amplify Occlusion as in Valheim), see ssao.glsl:
+		// [0] far radius / radius, [1] 1 / far_length, [2] -far_begin / far_length, [3] far intensity / intensity,
+		// [4] strength (final = mix(1, ao, strength)), [5..7] unused.
+		float traivell_ssao[8];
 	};
+	float traivell_ssao_sent[8] = { 1, 0, 0, 1, 1, 0, 0, 0 };
 
 	struct SSEffectsShader {
 		SSEffectsDownsamplePushConstant downsample_push_constant;

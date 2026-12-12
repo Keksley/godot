@@ -144,7 +144,11 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
 			bool upscaler_available = p_viewport->fsr_enabled;
 			RSE::ViewportScaling3DType scaling_type = RSE::scaling_3d_mode_type(scaling_3d_mode);
 
-			if ((!upscaler_available || (scaling_type == RSE::VIEWPORT_SCALING_3D_TYPE_SPATIAL)) && scaling_3d_scale >= (1.0 - EPSILON) && scaling_3d_scale <= (1.0 + EPSILON)) {
+			// Traivell (Valheim+, 2026-12-08): FSR 1 at scale 1.0 stays on and runs only its RCAS sharpening pass (FSR::process
+			// skips EASU at 1:1). It is the game's "Sharpness" setting with any AA: TAA lost 35-40 % of the detail (frame
+			// Laplacian), Valheim sharpens its TAA by 0.3. Stock Godot turned FSR off at 1.0, so RCAS never ran.
+			bool traivell_rcas_only = upscaler_available && scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR;
+			if (!traivell_rcas_only && (!upscaler_available || (scaling_type == RSE::VIEWPORT_SCALING_3D_TYPE_SPATIAL)) && scaling_3d_scale >= (1.0 - EPSILON) && scaling_3d_scale <= (1.0 + EPSILON)) {
 				// No 3D scaling for spatial modes? Ignore scaling mode, this just introduces overhead.
 				// - Mobile can't perform optimal path
 				// - FSR does an extra pass (or 2 extra passes if 2D-MSAA is enabled)

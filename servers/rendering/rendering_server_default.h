@@ -889,6 +889,9 @@ public:
 
 	FUNC4(environment_set_fog_depth, RID, float, float, float)
 	FUNC2(environment_set_fog_depth_shape, RID, const Vector<float> &)
+	FUNC3(environment_set_fog_sun_tint, RID, const Color &, float)
+	FUNC5(environment_set_fog_haze, RID, float, float, float, float)
+	FUNC6(environment_set_ssao_distance, RID, float, float, float, float, float)
 	FUNC14(environment_set_volumetric_fog, RID, bool, float, const Color &, const Color &, float, float, float, float, float, bool, float, float, float)
 
 	FUNC2(environment_set_volumetric_fog_volume_size, int, int)

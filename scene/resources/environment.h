@@ -139,6 +139,12 @@ private:
 	float ssao_sharpness = 0.98;
 	float ssao_direct_light_affect = 0.0;
 	float ssao_ao_channel_affect = 0.0;
+	// Traivell (Valheim / Amplify Occlusion): radius and intensity grow with distance, strength = lerp(1, ao, strength).
+	float ssao_far_radius = 0.0;
+	float ssao_far_begin = 20.0;
+	float ssao_far_length = 100.0;
+	float ssao_far_intensity = 0.0;
+	float ssao_strength = 1.0;
 	void _update_ssao();
 
 	// SSIL
@@ -185,6 +191,14 @@ private:
 	Color fog_light_color = Color(0.518, 0.553, 0.608);
 	float fog_light_energy = 1.0;
 	float fog_sun_scatter = 0.0;
+	// Traivell (Valheim): fog color toward the sun over the whole hemisphere.
+	Color fog_sun_tint = Color(1, 1, 1);
+	float fog_sun_tint_amount = 0.0;
+	// Traivell (Valheim+): haze layer with height falloff (RenderingServer.environment_set_fog_haze).
+	float fog_haze_density = 0.0;
+	float fog_haze_max = 0.8;
+	float fog_haze_height = 0.0;
+	float fog_haze_falloff = 0.0;
 	float fog_density = 0.01;
 	float fog_height = 0.0;
 	float fog_height_density = 0.0; //can be negative to invert effect
@@ -313,6 +327,29 @@ public:
 	float get_ssao_direct_light_affect() const;
 	void set_ssao_ao_channel_affect(float p_ao_channel_affect);
 	float get_ssao_ao_channel_affect() const;
+	// Traivell
+	void set_ssao_far_radius(float p_value);
+	float get_ssao_far_radius() const;
+	void set_ssao_far_begin(float p_value);
+	float get_ssao_far_begin() const;
+	void set_ssao_far_length(float p_value);
+	float get_ssao_far_length() const;
+	void set_ssao_far_intensity(float p_value);
+	float get_ssao_far_intensity() const;
+	void set_ssao_strength(float p_value);
+	float get_ssao_strength() const;
+	void set_fog_sun_tint_amount(float p_value);
+	float get_fog_sun_tint_amount() const;
+	void set_fog_sun_tint(const Color &p_color);
+	Color get_fog_sun_tint() const;
+	void set_fog_haze_density(float p_value);
+	float get_fog_haze_density() const;
+	void set_fog_haze_max(float p_value);
+	float get_fog_haze_max() const;
+	void set_fog_haze_height(float p_value);
+	float get_fog_haze_height() const;
+	void set_fog_haze_falloff(float p_value);
+	float get_fog_haze_falloff() const;
 
 	// SSIL
 	void set_ssil_enabled(bool p_enabled);

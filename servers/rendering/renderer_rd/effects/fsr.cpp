@@ -67,6 +67,31 @@ void FSR::process(Ref<RenderSceneBuffersRD> p_render_buffers, RID p_source_rd_te
 	Size2i target_size = p_render_buffers->get_target_size();
 	float fsr_upscale_sharpness = p_render_buffers->get_fsr_sharpness();
 
+	// Traivell (Valheim+): at 1:1 (the "Sharpness" setting, see renderer_viewport.cpp) only RCAS, straight from the source.
+	if (internal_size == target_size) {
+		RID rcas_shader = fsr_shader.version_get_shader(shader_version, 0);
+		ERR_FAIL_COND(rcas_shader.is_null());
+		RID rcas_sampler = material_storage->sampler_rd_get_default(RSE::CANVAS_ITEM_TEXTURE_FILTER_LINEAR, RSE::CANVAS_ITEM_TEXTURE_REPEAT_DISABLED);
+		FSRUpscalePushConstant rcas_push;
+		memset(&rcas_push, 0, sizeof(FSRUpscalePushConstant));
+		rcas_push.resolution_width = internal_size.width;
+		rcas_push.resolution_height = internal_size.height;
+		rcas_push.upscaled_width = target_size.width;
+		rcas_push.upscaled_height = target_size.height;
+		rcas_push.sharpness = fsr_upscale_sharpness;
+		rcas_push.pass = FSR_UPSCALE_PASS_RCAS;
+		RD::Uniform u_rcas_source(RD::UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 0, { rcas_sampler, p_source_rd_texture });
+		RD::Uniform u_rcas_destination(RD::UNIFORM_TYPE_IMAGE, 0, { p_destination_texture });
+		RD::ComputeListID rcas_list = RD::get_singleton()->compute_list_begin();
+		RD::get_singleton()->compute_list_bind_compute_pipeline(rcas_list, pipeline.get_rid());
+		RD::get_singleton()->compute_list_bind_uniform_set(rcas_list, uniform_set_cache->get_cache(rcas_shader, 0, u_rcas_source), 0);
+		RD::get_singleton()->compute_list_bind_uniform_set(rcas_list, uniform_set_cache->get_cache(rcas_shader, 1, u_rcas_destination), 1);
+		RD::get_singleton()->compute_list_set_push_constant(rcas_list, &rcas_push, sizeof(FSRUpscalePushConstant));
+		RD::get_singleton()->compute_list_dispatch(rcas_list, (target_size.x + 15) / 16, (target_size.y + 15) / 16, 1);
+		RD::get_singleton()->compute_list_end();
+		return;
+	}
+
 	if (!p_render_buffers->has_texture(SNAME("FSR"), SNAME("upscale_texture"))) {
 		RD::DataFormat format = p_render_buffers->get_base_data_format();
 		uint32_t usage_bits = RD::TEXTURE_USAGE_SAMPLING_BIT | RD::TEXTURE_USAGE_STORAGE_BIT | RD::TEXTURE_USAGE_COLOR_ATTACHMENT_BIT;

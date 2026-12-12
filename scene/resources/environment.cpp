@@ -398,6 +398,107 @@ float Environment::get_ssao_ao_channel_affect() const {
 	return ssao_ao_channel_affect;
 }
 
+// Traivell: Valheim look (see RenderingServer.environment_set_ssao_distance / environment_set_fog_sun_tint).
+void Environment::set_ssao_far_radius(float p_value) {
+	ssao_far_radius = p_value;
+	_update_ssao();
+}
+
+float Environment::get_ssao_far_radius() const {
+	return ssao_far_radius;
+}
+
+void Environment::set_ssao_far_begin(float p_value) {
+	ssao_far_begin = p_value;
+	_update_ssao();
+}
+
+float Environment::get_ssao_far_begin() const {
+	return ssao_far_begin;
+}
+
+void Environment::set_ssao_far_length(float p_value) {
+	ssao_far_length = p_value;
+	_update_ssao();
+}
+
+float Environment::get_ssao_far_length() const {
+	return ssao_far_length;
+}
+
+void Environment::set_ssao_far_intensity(float p_value) {
+	ssao_far_intensity = p_value;
+	_update_ssao();
+}
+
+float Environment::get_ssao_far_intensity() const {
+	return ssao_far_intensity;
+}
+
+void Environment::set_ssao_strength(float p_value) {
+	ssao_strength = p_value;
+	_update_ssao();
+}
+
+float Environment::get_ssao_strength() const {
+	return ssao_strength;
+}
+
+void Environment::set_fog_sun_tint_amount(float p_value) {
+	fog_sun_tint_amount = p_value;
+	_update_fog();
+}
+
+float Environment::get_fog_sun_tint_amount() const {
+	return fog_sun_tint_amount;
+}
+
+void Environment::set_fog_sun_tint(const Color &p_color) {
+	fog_sun_tint = p_color;
+	_update_fog();
+}
+
+Color Environment::get_fog_sun_tint() const {
+	return fog_sun_tint;
+}
+
+// Traivell (Valheim+): haze layer, see RendererEnvironmentStorage::environment_set_fog_haze.
+void Environment::set_fog_haze_density(float p_value) {
+	fog_haze_density = p_value;
+	_update_fog();
+}
+
+float Environment::get_fog_haze_density() const {
+	return fog_haze_density;
+}
+
+void Environment::set_fog_haze_max(float p_value) {
+	fog_haze_max = p_value;
+	_update_fog();
+}
+
+float Environment::get_fog_haze_max() const {
+	return fog_haze_max;
+}
+
+void Environment::set_fog_haze_height(float p_value) {
+	fog_haze_height = p_value;
+	_update_fog();
+}
+
+float Environment::get_fog_haze_height() const {
+	return fog_haze_height;
+}
+
+void Environment::set_fog_haze_falloff(float p_value) {
+	fog_haze_falloff = p_value;
+	_update_fog();
+}
+
+float Environment::get_fog_haze_falloff() const {
+	return fog_haze_falloff;
+}
+
 void Environment::_update_ssao() {
 	RS::get_singleton()->environment_set_ssao(
 			environment,
@@ -410,6 +511,7 @@ void Environment::_update_ssao() {
 			ssao_sharpness,
 			ssao_direct_light_affect,
 			ssao_ao_channel_affect);
+	RS::get_singleton()->environment_set_ssao_distance(environment, ssao_far_radius, ssao_far_begin, ssao_far_length, ssao_far_intensity, ssao_strength);
 }
 
 // SSIL
@@ -868,6 +970,8 @@ void Environment::_update_fog() {
 			fog_aerial_perspective,
 			fog_sky_affect,
 			RSE::EnvironmentFogMode(fog_mode));
+	RS::get_singleton()->environment_set_fog_sun_tint(environment, fog_sun_tint, fog_sun_tint_amount);
+	RS::get_singleton()->environment_set_fog_haze(environment, fog_haze_density, fog_haze_max, fog_haze_height, fog_haze_falloff);
 }
 
 // Depth Fog
@@ -1392,6 +1496,28 @@ void Environment::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_ssao_direct_light_affect"), &Environment::get_ssao_direct_light_affect);
 	ClassDB::bind_method(D_METHOD("set_ssao_ao_channel_affect", "amount"), &Environment::set_ssao_ao_channel_affect);
 	ClassDB::bind_method(D_METHOD("get_ssao_ao_channel_affect"), &Environment::get_ssao_ao_channel_affect);
+	ClassDB::bind_method(D_METHOD("set_ssao_far_radius", "value"), &Environment::set_ssao_far_radius);
+	ClassDB::bind_method(D_METHOD("get_ssao_far_radius"), &Environment::get_ssao_far_radius);
+	ClassDB::bind_method(D_METHOD("set_ssao_far_begin", "value"), &Environment::set_ssao_far_begin);
+	ClassDB::bind_method(D_METHOD("get_ssao_far_begin"), &Environment::get_ssao_far_begin);
+	ClassDB::bind_method(D_METHOD("set_ssao_far_length", "value"), &Environment::set_ssao_far_length);
+	ClassDB::bind_method(D_METHOD("get_ssao_far_length"), &Environment::get_ssao_far_length);
+	ClassDB::bind_method(D_METHOD("set_ssao_far_intensity", "value"), &Environment::set_ssao_far_intensity);
+	ClassDB::bind_method(D_METHOD("get_ssao_far_intensity"), &Environment::get_ssao_far_intensity);
+	ClassDB::bind_method(D_METHOD("set_ssao_strength", "value"), &Environment::set_ssao_strength);
+	ClassDB::bind_method(D_METHOD("get_ssao_strength"), &Environment::get_ssao_strength);
+	ClassDB::bind_method(D_METHOD("set_fog_sun_tint_amount", "value"), &Environment::set_fog_sun_tint_amount);
+	ClassDB::bind_method(D_METHOD("get_fog_sun_tint_amount"), &Environment::get_fog_sun_tint_amount);
+	ClassDB::bind_method(D_METHOD("set_fog_sun_tint", "color"), &Environment::set_fog_sun_tint);
+	ClassDB::bind_method(D_METHOD("get_fog_sun_tint"), &Environment::get_fog_sun_tint);
+	ClassDB::bind_method(D_METHOD("set_fog_haze_density", "value"), &Environment::set_fog_haze_density);
+	ClassDB::bind_method(D_METHOD("get_fog_haze_density"), &Environment::get_fog_haze_density);
+	ClassDB::bind_method(D_METHOD("set_fog_haze_max", "value"), &Environment::set_fog_haze_max);
+	ClassDB::bind_method(D_METHOD("get_fog_haze_max"), &Environment::get_fog_haze_max);
+	ClassDB::bind_method(D_METHOD("set_fog_haze_height", "value"), &Environment::set_fog_haze_height);
+	ClassDB::bind_method(D_METHOD("get_fog_haze_height"), &Environment::get_fog_haze_height);
+	ClassDB::bind_method(D_METHOD("set_fog_haze_falloff", "value"), &Environment::set_fog_haze_falloff);
+	ClassDB::bind_method(D_METHOD("get_fog_haze_falloff"), &Environment::get_fog_haze_falloff);
 
 	ADD_GROUP("SSAO", "ssao_");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "ssao_enabled", PROPERTY_HINT_GROUP_ENABLE), "set_ssao_enabled", "is_ssao_enabled");
@@ -1403,6 +1529,11 @@ void Environment::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "ssao_sharpness", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_ssao_sharpness", "get_ssao_sharpness");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "ssao_light_affect", PROPERTY_HINT_RANGE, "0.00,1,0.01"), "set_ssao_direct_light_affect", "get_ssao_direct_light_affect");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "ssao_ao_channel_affect", PROPERTY_HINT_RANGE, "0.00,1,0.01"), "set_ssao_ao_channel_affect", "get_ssao_ao_channel_affect");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "ssao_far_radius", PROPERTY_HINT_RANGE, "0,100,0.1,suffix:m"), "set_ssao_far_radius", "get_ssao_far_radius");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "ssao_far_begin", PROPERTY_HINT_RANGE, "0,500,0.1,or_greater,suffix:m"), "set_ssao_far_begin", "get_ssao_far_begin");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "ssao_far_length", PROPERTY_HINT_RANGE, "1,1000,0.1,or_greater,suffix:m"), "set_ssao_far_length", "get_ssao_far_length");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "ssao_far_intensity", PROPERTY_HINT_RANGE, "0,16,0.01"), "set_ssao_far_intensity", "get_ssao_far_intensity");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "ssao_strength", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_ssao_strength", "get_ssao_strength");
 
 	// SSIL
 	ClassDB::bind_method(D_METHOD("set_ssil_enabled", "enabled"), &Environment::set_ssil_enabled);
@@ -1559,6 +1690,12 @@ void Environment::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::COLOR, "fog_light_color", PROPERTY_HINT_COLOR_NO_ALPHA), "set_fog_light_color", "get_fog_light_color");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "fog_light_energy", PROPERTY_HINT_RANGE, "0,16,0.01,or_greater"), "set_fog_light_energy", "get_fog_light_energy");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "fog_sun_scatter", PROPERTY_HINT_RANGE, "0,1,0.01,or_greater"), "set_fog_sun_scatter", "get_fog_sun_scatter");
+	ADD_PROPERTY(PropertyInfo(Variant::COLOR, "fog_sun_tint", PROPERTY_HINT_COLOR_NO_ALPHA), "set_fog_sun_tint", "get_fog_sun_tint");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "fog_sun_tint_amount", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_fog_sun_tint_amount", "get_fog_sun_tint_amount");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "fog_haze_density", PROPERTY_HINT_RANGE, "0,0.05,0.0001,or_greater"), "set_fog_haze_density", "get_fog_haze_density");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "fog_haze_max", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_fog_haze_max", "get_fog_haze_max");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "fog_haze_height", PROPERTY_HINT_RANGE, "-1000,4000,1,or_less,or_greater,suffix:m"), "set_fog_haze_height", "get_fog_haze_height");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "fog_haze_falloff", PROPERTY_HINT_RANGE, "0,2000,1,or_greater,suffix:m"), "set_fog_haze_falloff", "get_fog_haze_falloff");
 
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "fog_density", PROPERTY_HINT_RANGE, "0,1,0.0001,or_greater"), "set_fog_density", "get_fog_density");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "fog_aerial_perspective", PROPERTY_HINT_RANGE, "0,1,0.001"), "set_fog_aerial_perspective", "get_fog_aerial_perspective");

@@ -1273,6 +1273,9 @@ public:
 	// Depth Fog
 	PASS4(environment_set_fog_depth, RID, float, float, float)
 	PASS2(environment_set_fog_depth_shape, RID, const Vector<float> &)
+	PASS3(environment_set_fog_sun_tint, RID, const Color &, float)
+	PASS5(environment_set_fog_haze, RID, float, float, float, float)
+	PASS6(environment_set_ssao_distance, RID, float, float, float, float, float)
 	PASS1RC(float, environment_get_fog_depth_curve, RID)
 	PASS1RC(float, environment_get_fog_depth_begin, RID)
 	PASS1RC(float, environment_get_fog_depth_end, RID)
