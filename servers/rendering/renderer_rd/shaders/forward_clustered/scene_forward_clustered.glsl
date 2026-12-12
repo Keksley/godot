@@ -1113,6 +1113,29 @@ float fog_depth_progress(float dist) {
 	return pow(smoothstep(scene_data_block.data.fog_depth_begin, scene_data_block.data.fog_depth_end, dist), scene_data_block.data.fog_depth_curve);
 }
 
+// Traivell (Valheim+): haze layer (Environment.fog_haze_*, scene_data.fog_haze = density, max, base height, falloff).
+// Density profile over height: 1 below the base, exp(-(y - base) / falloff) above it. traivell_haze_profile_integral is
+// its antiderivative (continuous at the base: both branches give -falloff), so the mean density along a straight segment
+// is exact and costs one exp per end. The project's sky shader (atmosphere_common.gdshaderinc, atmo_sky_haze_apply) uses
+// the same formulas for the sky as an object fog_haze_sky_distance away - keep them in sync.
+float traivell_haze_profile_integral(float y, float base, float falloff) {
+	return y < base ? (y - base - falloff) : -falloff * exp(-(y - base) / falloff);
+}
+
+float traivell_haze_mean_density(float y0, float y1) {
+	float base = scene_data_block.data.fog_haze.z;
+	float falloff = scene_data_block.data.fog_haze.w;
+	if (falloff <= 0.0) {
+		return 1.0;
+	}
+	float dy = y1 - y0;
+	if (abs(dy) < 0.01) {
+		float y = 0.5 * (y0 + y1);
+		return y < base ? 1.0 : exp(-(y - base) / falloff);
+	}
+	return (traivell_haze_profile_integral(y1, base, falloff) - traivell_haze_profile_integral(y0, base, falloff)) / dy;
+}
+
 vec4 fog_process(vec3 vertex) {
 	vec3 fog_color = scene_data_block.data.fog_light_color;
 
@@ -1145,6 +1168,23 @@ vec4 fog_process(vec3 vertex) {
 		sky_fog_color = textureLod(sampler2D(radiance_octmap, DEFAULT_SAMPLER_LINEAR_WITH_MIPMAPS_CLAMP), cube_uv, roughness_lod).rgb;
 #endif //USE_RADIANCE_OCTMAP_ARRAY
 		fog_color = mix(fog_color, sky_fog_color, scene_data_block.data.fog_aerial_perspective);
+	}
+
+	// Traivell: Valheim tints the whole fog toward the sun: lerp(fog, sun_fog, saturate(dot(view, sun_dir))), no power -
+	// a warm haze over the sun-side hemisphere, cool fog behind (their Post FX/Fog). The sun = brightest directional light.
+	if (scene_data_block.data.fog_sun_tint.a > 0.0) {
+		vec3 view_t = normalize(vertex);
+		float best = -1.0;
+		vec3 sun_dir = vec3(0.0, 1.0, 0.0);
+		for (uint i = 0; i < scene_data_block.data.directional_light_count; i++) {
+			float e = directional_lights.data[i].energy * dot(directional_lights.data[i].color, vec3(0.333));
+			if (e > best) {
+				best = e;
+				sun_dir = directional_lights.data[i].direction;
+			}
+		}
+		float k = clamp(dot(view_t, sun_dir), 0.0, 1.0) * scene_data_block.data.fog_sun_tint.a;
+		fog_color = mix(fog_color, scene_data_block.data.fog_sun_tint.rgb, k);
 	}
 
 	if (scene_data_block.data.fog_sun_scatter > 0.001) {
@@ -1181,6 +1221,39 @@ vec4 fog_process(vec3 vertex) {
 		float vfog_amount = 1.0 - exp(min(0.0, y_dist * scene_data_block.data.fog_height_density));
 
 		fog_amount = max(vfog_amount, fog_amount);
+	}
+
+	// Traivell (Valheim+): haze as a layer of its own, on top of the depth fog (nearer than it: composited last).
+	// Valheim's 2^(-rho * z) with rho * z replaced by the optical path through the height profile, capped at fog_haze.y.
+	// Color: fog_light_color tinted toward the sun exactly like the sky does it (no aerial perspective and no sun scatter):
+	// the blurred radiance had clouds and the sun in it and made distant forests paler than the clear sky behind them.
+	if (scene_data_block.data.fog_haze.x > 0.0) {
+		mat4 haze_inv_view = transpose(mat4(scene_data_block.data.inv_view_matrix[0],
+				scene_data_block.data.inv_view_matrix[1],
+				scene_data_block.data.inv_view_matrix[2],
+				vec4(0.0, 0.0, 0.0, 1.0)));
+		float haze_y0 = (haze_inv_view * vec4(0.0, 0.0, 0.0, 1.0)).y;
+		float haze_y1 = (haze_inv_view * vec4(vertex, 1.0)).y;
+		float haze_tau = scene_data_block.data.fog_haze.x * length(vertex) * traivell_haze_mean_density(haze_y0, haze_y1);
+		float haze_amount = scene_data_block.data.fog_haze.y * (1.0 - exp2(-haze_tau));
+		vec3 haze_color = scene_data_block.data.fog_light_color;
+		if (scene_data_block.data.fog_sun_tint.a > 0.0) {
+			float best = -1.0;
+			vec3 sun_dir = vec3(0.0, 1.0, 0.0);
+			for (uint i = 0; i < scene_data_block.data.directional_light_count; i++) {
+				float e = directional_lights.data[i].energy * dot(directional_lights.data[i].color, vec3(0.333));
+				if (e > best) {
+					best = e;
+					sun_dir = directional_lights.data[i].direction;
+				}
+			}
+			float k = clamp(dot(normalize(vertex), sun_dir), 0.0, 1.0) * scene_data_block.data.fog_sun_tint.a;
+			haze_color = mix(haze_color, scene_data_block.data.fog_sun_tint.rgb, k);
+		}
+		float base_amount = clamp(fog_amount, 0.0, 1.0);
+		float total = 1.0 - (1.0 - base_amount) * (1.0 - haze_amount);
+		fog_color = (fog_color * base_amount * (1.0 - haze_amount) + haze_color * haze_amount) / max(total, 1e-4);
+		fog_amount = total;
 	}
 
 	return vec4(fog_color, fog_amount);

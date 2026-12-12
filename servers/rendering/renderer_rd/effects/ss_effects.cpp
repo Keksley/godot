@@ -72,6 +72,9 @@ SSEffects::SSEffects() {
 
 		ss_effects.gather_constants_buffer = RD::get_singleton()->uniform_buffer_create(sizeof(SSEffectsGatherConstants));
 		SSEffectsGatherConstants gather_constants;
+		for (int i = 0; i < 8; i++) {
+			gather_constants.traivell_ssao[i] = traivell_ssao_sent[i];
+		}
 
 		const int sub_pass_count = 5;
 		for (int pass = 0; pass < 4; pass++) {
@@ -1144,6 +1147,24 @@ void SSEffects::generate_ssao(Ref<RenderSceneBuffersRD> p_render_buffers, SSAORe
 		ao_pong_slices[i] = p_render_buffers->get_texture_slice(RB_SCOPE_SSAO, RB_DEINTERLEAVED_PONG, p_view * 4 + i, 0);
 	}
 
+	// Traivell: distance-scaled SSAO parameters live in the gather constants buffer (push constant is full).
+	{
+		float params[8] = { 1, 0, 0, 1, 1, 0, 0, 0 };
+		if (p_settings.far_radius > 0.0f && p_settings.radius > 0.0f) {
+			params[0] = p_settings.far_radius / p_settings.radius;
+		}
+		if (p_settings.far_intensity > 0.0f && p_settings.intensity > 0.0f) {
+			params[3] = p_settings.far_intensity / p_settings.intensity;
+		}
+		const float len = MAX(p_settings.far_length, 0.001f);
+		params[1] = 1.0f / len;
+		params[2] = -p_settings.far_begin / len;
+		params[4] = CLAMP(p_settings.strength, 0.0f, 1.0f);
+		if (memcmp(params, traivell_ssao_sent, sizeof(params)) != 0) {
+			memcpy(traivell_ssao_sent, params, sizeof(params));
+			RD::get_singleton()->buffer_update(ss_effects.gather_constants_buffer, offsetof(SSEffectsGatherConstants, traivell_ssao), sizeof(params), params);
+		}
+	}
 	RD::ComputeListID compute_list = RD::get_singleton()->compute_list_begin();
 	memset(&ssao.gather_push_constant, 0, sizeof(SSAOGatherPushConstant));
 	/* FIRST PASS */

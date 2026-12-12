@@ -445,6 +445,75 @@ Vector<float> RendererEnvironmentStorage::environment_get_fog_depth_shape(RID p_
 	return env->fog_depth_shape;
 }
 
+// Traivell: Valheim (Unity PPv1 fog, modified by Iron Gate) tints the depth fog toward the sun over the whole
+// hemisphere: fog = lerp(fogColor, sunFogColor, saturate(dot(viewDir, sunDir))). Godot's fog_sun_scatter is a narrow
+// pow(.., 8) glow, so the warm haze around the sun that makes Valheim's light "soft" was missing (2026-12-08).
+void RendererEnvironmentStorage::environment_set_fog_sun_tint(RID p_env, const Color &p_color, float p_amount) {
+	Environment *env = environment_owner.get_or_null(p_env);
+	ERR_FAIL_NULL(env);
+	env->fog_sun_tint = p_color;
+	env->fog_sun_tint_amount = p_amount;
+}
+
+Color RendererEnvironmentStorage::environment_get_fog_sun_tint(RID p_env) const {
+	Environment *env = environment_owner.get_or_null(p_env);
+	ERR_FAIL_NULL_V(env, Color());
+	return env->fog_sun_tint;
+}
+
+float RendererEnvironmentStorage::environment_get_fog_sun_tint_amount(RID p_env) const {
+	Environment *env = environment_owner.get_or_null(p_env);
+	ERR_FAIL_NULL_V(env, 0.0);
+	return env->fog_sun_tint_amount;
+}
+
+// Traivell (Valheim+, 2026-12-08): Valheim's haze 2^(-rho*z) as a layer of its own instead of being baked into
+// fog_depth_shape by the project. Baked into the curve it depended on distance only: a ridge 2 km away got the same
+// 70-80 % haze as the valley floor, and the sky behind distant trees got none - trees were cut out against the clear sky
+// ("stencil"), and the far view was lost in the haze. Here the haze is an optical path through a layer thinning with
+// height (analytic integral per pixel, scene_forward_*.glsl fog_process), and the project's sky shader applies the
+// same formula to the sky as an object far away: a distant tree is never hazier than the sky right behind it.
+void RendererEnvironmentStorage::environment_set_fog_haze(RID p_env, float p_density, float p_max, float p_height, float p_falloff) {
+	Environment *env = environment_owner.get_or_null(p_env);
+	ERR_FAIL_NULL(env);
+	env->fog_haze_density = MAX(p_density, 0.0f);
+	env->fog_haze_max = CLAMP(p_max, 0.0f, 1.0f);
+	env->fog_haze_height = p_height;
+	env->fog_haze_falloff = MAX(p_falloff, 0.0f);
+}
+
+Vector4 RendererEnvironmentStorage::environment_get_fog_haze(RID p_env) const {
+	Environment *env = environment_owner.get_or_null(p_env);
+	ERR_FAIL_NULL_V(env, Vector4());
+	return Vector4(env->fog_haze_density, env->fog_haze_max, env->fog_haze_height, env->fog_haze_falloff);
+}
+
+// Traivell: Valheim uses Amplify Occlusion: radius 3 m growing to 50 m (and intensity 0.8 -> 0.95) between 20 and
+// 120 m from the camera, applied as lerp(1, ao, intensity). Distant forests and terrain folds become dark volumes.
+// Stock SSAO has a constant world radius (tiny on screen far away) and no strength clamp (2026-12-08).
+void RendererEnvironmentStorage::environment_set_ssao_distance(RID p_env, float p_far_radius, float p_far_begin, float p_far_length, float p_far_intensity, float p_strength) {
+	Environment *env = environment_owner.get_or_null(p_env);
+	ERR_FAIL_NULL(env);
+	env->ssao_far_radius = p_far_radius;
+	env->ssao_far_begin = p_far_begin;
+	env->ssao_far_length = p_far_length;
+	env->ssao_far_intensity = p_far_intensity;
+	env->ssao_strength = p_strength;
+}
+
+#define TRAIVELL_ENV_GETTER(m_name, m_field, m_default) \
+	float RendererEnvironmentStorage::m_name(RID p_env) const { \
+		Environment *env = environment_owner.get_or_null(p_env); \
+		ERR_FAIL_NULL_V(env, m_default); \
+		return env->m_field; \
+	}
+TRAIVELL_ENV_GETTER(environment_get_ssao_far_radius, ssao_far_radius, 0.0)
+TRAIVELL_ENV_GETTER(environment_get_ssao_far_begin, ssao_far_begin, 20.0)
+TRAIVELL_ENV_GETTER(environment_get_ssao_far_length, ssao_far_length, 100.0)
+TRAIVELL_ENV_GETTER(environment_get_ssao_far_intensity, ssao_far_intensity, 0.0)
+TRAIVELL_ENV_GETTER(environment_get_ssao_strength, ssao_strength, 1.0)
+#undef TRAIVELL_ENV_GETTER
+
 float RendererEnvironmentStorage::environment_get_fog_depth_curve(RID p_env) const {
 	Environment *env = environment_owner.get_or_null(p_env);
 	ERR_FAIL_NULL_V(env, 0.0);

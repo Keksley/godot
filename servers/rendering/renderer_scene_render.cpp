@@ -453,6 +453,40 @@ Vector<float> RendererSceneRender::environment_get_fog_depth_shape(RID p_env) co
 	return environment_storage.environment_get_fog_depth_shape(p_env);
 }
 
+void RendererSceneRender::environment_set_fog_sun_tint(RID p_env, const Color &p_color, float p_amount) {
+	environment_storage.environment_set_fog_sun_tint(p_env, p_color, p_amount);
+}
+Color RendererSceneRender::environment_get_fog_sun_tint(RID p_env) const {
+	return environment_storage.environment_get_fog_sun_tint(p_env);
+}
+float RendererSceneRender::environment_get_fog_sun_tint_amount(RID p_env) const {
+	return environment_storage.environment_get_fog_sun_tint_amount(p_env);
+}
+void RendererSceneRender::environment_set_fog_haze(RID p_env, float p_density, float p_max, float p_height, float p_falloff) {
+	environment_storage.environment_set_fog_haze(p_env, p_density, p_max, p_height, p_falloff);
+}
+Vector4 RendererSceneRender::environment_get_fog_haze(RID p_env) const {
+	return environment_storage.environment_get_fog_haze(p_env);
+}
+void RendererSceneRender::environment_set_ssao_distance(RID p_env, float p_far_radius, float p_far_begin, float p_far_length, float p_far_intensity, float p_strength) {
+	environment_storage.environment_set_ssao_distance(p_env, p_far_radius, p_far_begin, p_far_length, p_far_intensity, p_strength);
+}
+float RendererSceneRender::environment_get_ssao_far_radius(RID p_env) const {
+	return environment_storage.environment_get_ssao_far_radius(p_env);
+}
+float RendererSceneRender::environment_get_ssao_far_begin(RID p_env) const {
+	return environment_storage.environment_get_ssao_far_begin(p_env);
+}
+float RendererSceneRender::environment_get_ssao_far_length(RID p_env) const {
+	return environment_storage.environment_get_ssao_far_length(p_env);
+}
+float RendererSceneRender::environment_get_ssao_far_intensity(RID p_env) const {
+	return environment_storage.environment_get_ssao_far_intensity(p_env);
+}
+float RendererSceneRender::environment_get_ssao_strength(RID p_env) const {
+	return environment_storage.environment_get_ssao_strength(p_env);
+}
+
 float RendererSceneRender::environment_get_fog_depth_begin(RID p_env) const {
 	return environment_storage.environment_get_fog_depth_begin(p_env);
 }

@@ -232,6 +232,20 @@ void RenderSceneDataRD::update_ubo(RID p_uniform_buffer, RSE::ViewportDebugDraw 
 		ubo.fog_light_color[2] = fog_color.b * fog_energy;
 
 		ubo.fog_sun_scatter = render_scene_render->environment_get_fog_sun_scatter(p_env);
+		{
+			// Traivell: Valheim fog toward the sun (see environment_storage.cpp, environment_set_fog_sun_tint).
+			Color tint = render_scene_render->environment_get_fog_sun_tint(p_env).srgb_to_linear();
+			ubo.fog_sun_tint[0] = tint.r;
+			ubo.fog_sun_tint[1] = tint.g;
+			ubo.fog_sun_tint[2] = tint.b;
+			ubo.fog_sun_tint[3] = render_scene_render->environment_get_fog_sun_tint_amount(p_env);
+			// Traivell (Valheim+): haze layer, see environment_storage.cpp environment_set_fog_haze.
+			Vector4 haze = render_scene_render->environment_get_fog_haze(p_env);
+			ubo.fog_haze[0] = haze.x;
+			ubo.fog_haze[1] = haze.y;
+			ubo.fog_haze[2] = haze.z;
+			ubo.fog_haze[3] = haze.w;
+		}
 	} else {
 		if (!(p_reflection_probe_instance.is_valid() && RendererRD::LightStorage::get_singleton()->reflection_probe_is_interior(p_reflection_probe_instance))) {
 			ubo.flags |= SCENE_DATA_FLAGS_USE_AMBIENT_LIGHT;

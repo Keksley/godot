@@ -73,6 +73,11 @@ layout(set = 0, binding = 0) uniform sampler2DArray source_depth_mipmaps;
 layout(rgba8, set = 0, binding = 1) uniform restrict readonly image2D source_normal;
 layout(set = 0, binding = 2) uniform Constants { //get into a lower set
 	vec4 rotation_matrices[20];
+	// Traivell (Valheim uses Amplify Occlusion: radius 3 m -> 50 m and intensity 0.8 -> 0.95 between 20 and 120 m,
+	// result lerp(1, ao, intensity)). x = far radius multiplier, y = 1 / far_length, z = -far_begin / far_length,
+	// w = far intensity multiplier. traivell_mix.x = strength. Defaults (1, 0, 0, 1), (1) = stock Godot.
+	vec4 traivell_far;
+	vec4 traivell_mix;
 }
 constants;
 
@@ -140,6 +145,8 @@ vec3 NDC_to_view_space(vec2 p_pos, float p_viewspace_depth) {
 // calculate effect radius and fit our screen sampling pattern inside it
 void calculate_radius_parameters(const float p_pix_center_length, const vec2 p_pixel_size_at_center, out float r_lookup_radius, out float r_radius, out float r_fallof_sq) {
 	r_radius = params.radius;
+	// Traivell: radius grows with distance (see Constants.traivell_far).
+	r_radius *= mix(1.0, constants.traivell_far.x, clamp(p_pix_center_length * constants.traivell_far.y + constants.traivell_far.z, 0.0, 1.0));
 
 	// when too close, on-screen sampling disk will grow beyond screen size; limit this to avoid closeup temporal artifacts
 	const float too_close_limit = clamp(p_pix_center_length * params.inv_radius_near_limit, 0.0, 1.0) * 0.8 + 0.2;
@@ -435,6 +442,8 @@ void generate_SSAO_shadows_internal(out float r_shadow_term, out vec4 r_edges, o
 
 	// strength
 	obscurance = params.intensity * obscurance;
+	// Traivell: intensity grows with distance (see Constants.traivell_far).
+	obscurance *= mix(1.0, constants.traivell_far.w, clamp(length(pix_center_pos) * constants.traivell_far.y + constants.traivell_far.z, 0.0, 1.0));
 
 	// clamp
 	obscurance = min(obscurance, params.shadow_clamp);
@@ -449,6 +458,8 @@ void generate_SSAO_shadows_internal(out float r_shadow_term, out vec4 r_edges, o
 	// modify the gradient
 	// note: this cannot be moved to a later pass because of loss of precision after storing in the render target
 	occlusion = pow(clamp(occlusion, 0.0, 1.0), params.shadow_power);
+	// Traivell: strength, lerp(1, ao, intensity) as in Amplify Occlusion (Valheim: 0.8 by day -> never darker than 20 %).
+	occlusion = mix(1.0, occlusion, constants.traivell_mix.x);
 
 	// outputs!
 	r_shadow_term = occlusion; // Our final 'occlusion' term (0 means fully occluded, 1 means fully lit)

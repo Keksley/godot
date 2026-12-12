@@ -689,6 +689,11 @@ public:
 	// Traivell: depth fog shape, FOG_DEPTH_SHAPE_SAMPLES values at t = (i / (N - 1))^2 of begin..end; empty = pow(smoothstep, curve).
 	static constexpr int FOG_DEPTH_SHAPE_SAMPLES = 64;
 	virtual void environment_set_fog_depth_shape(RID p_env, const Vector<float> &p_samples) = 0;
+	// Traivell (Valheim look): fog tinted toward the sun over the hemisphere; SSAO radius/intensity growing with distance + strength.
+	virtual void environment_set_fog_sun_tint(RID p_env, const Color &p_color, float p_amount) = 0;
+	// Traivell (Valheim+): haze layer with height falloff, see RendererEnvironmentStorage::environment_set_fog_haze.
+	virtual void environment_set_fog_haze(RID p_env, float p_density, float p_max, float p_height, float p_falloff) = 0;
+	virtual void environment_set_ssao_distance(RID p_env, float p_far_radius, float p_far_begin, float p_far_length, float p_far_intensity, float p_strength) = 0;
 
 	virtual void environment_set_volumetric_fog(RID p_env, bool p_enable, float p_density, const Color &p_albedo, const Color &p_emission, float p_emission_energy, float p_anisotropy, float p_length, float p_detail_spread, float p_gi_inject, bool p_temporal_reprojection, float p_temporal_reprojection_amount, float p_ambient_inject, float p_sky_affect) = 0;
 	virtual void environment_set_volumetric_fog_volume_size(int p_size, int p_depth) = 0;

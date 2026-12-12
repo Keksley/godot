@@ -164,6 +164,18 @@ public:
 	float environment_get_fog_depth_curve(RID p_env) const;
 	void environment_set_fog_depth_shape(RID p_env, const Vector<float> &p_samples);
 	Vector<float> environment_get_fog_depth_shape(RID p_env) const;
+	// Traivell: Valheim-style sun tint of the fog and distance-scaled SSAO (see environment_storage.cpp).
+	void environment_set_fog_sun_tint(RID p_env, const Color &p_color, float p_amount);
+	Color environment_get_fog_sun_tint(RID p_env) const;
+	float environment_get_fog_sun_tint_amount(RID p_env) const;
+	void environment_set_fog_haze(RID p_env, float p_density, float p_max, float p_height, float p_falloff);
+	Vector4 environment_get_fog_haze(RID p_env) const;
+	void environment_set_ssao_distance(RID p_env, float p_far_radius, float p_far_begin, float p_far_length, float p_far_intensity, float p_strength);
+	float environment_get_ssao_far_radius(RID p_env) const;
+	float environment_get_ssao_far_begin(RID p_env) const;
+	float environment_get_ssao_far_length(RID p_env) const;
+	float environment_get_ssao_far_intensity(RID p_env) const;
+	float environment_get_ssao_strength(RID p_env) const;
 	float environment_get_fog_depth_begin(RID p_env) const;
 	float environment_get_fog_depth_end(RID p_env) const;
 

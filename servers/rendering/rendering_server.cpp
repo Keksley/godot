@@ -3078,6 +3078,9 @@ void RenderingServer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("environment_set_fog", "env", "enable", "light_color", "light_energy", "sun_scatter", "density", "height", "height_density", "aerial_perspective", "sky_affect", "fog_mode"), &RenderingServer::environment_set_fog, DEFVAL(RSE::ENV_FOG_MODE_EXPONENTIAL));
 	ClassDB::bind_method(D_METHOD("environment_set_fog_depth", "env", "curve", "begin", "end"), &RenderingServer::environment_set_fog_depth);
 	ClassDB::bind_method(D_METHOD("environment_set_fog_depth_shape", "env", "samples"), &RenderingServer::environment_set_fog_depth_shape);
+	ClassDB::bind_method(D_METHOD("environment_set_fog_sun_tint", "env", "color", "amount"), &RenderingServer::environment_set_fog_sun_tint);
+	ClassDB::bind_method(D_METHOD("environment_set_fog_haze", "env", "density", "max", "height", "falloff"), &RenderingServer::environment_set_fog_haze);
+	ClassDB::bind_method(D_METHOD("environment_set_ssao_distance", "env", "far_radius", "far_begin", "far_length", "far_intensity", "strength"), &RenderingServer::environment_set_ssao_distance);
 	ClassDB::bind_method(D_METHOD("environment_set_sdfgi", "env", "enable", "cascades", "min_cell_size", "y_scale", "use_occlusion", "bounce_feedback", "read_sky", "energy", "normal_bias", "probe_bias"), &RenderingServer::environment_set_sdfgi);
 	ClassDB::bind_method(D_METHOD("environment_set_volumetric_fog", "env", "enable", "density", "albedo", "emission", "emission_energy", "anisotropy", "length", "detail_spread", "gi_inject", "temporal_reprojection", "temporal_reprojection_amount", "ambient_inject", "sky_affect"), &RenderingServer::environment_set_volumetric_fog);
 

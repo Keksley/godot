@@ -185,6 +185,8 @@ private:
 		float pass_alpha_multiplier;
 
 		float fog_depth_shape[RenderingServer::FOG_DEPTH_SHAPE_SAMPLES]; // Traivell: 16 vec4s, see scene_data_inc.glsl.
+		float fog_sun_tint[4]; // Traivell: rgb = linear fog color toward the sun, a = amount (0 = off).
+		float fog_haze[4]; // Traivell: density, max, base height, falloff (see scene_data_inc.glsl).
 	};
 
 	struct UBODATA {
