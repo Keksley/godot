@@ -2348,10 +2348,32 @@ void RendererSceneCull::_light_instance_setup_directional_shadow(int p_shadow_in
 			// This trick here is what stabilizes the shadow (make potential jaggies to not move)
 			// at the cost of some wasted resolution. Still, the quality increase is very well worth it.
 			const real_t unit = (radius + soft_shadow_expand) * 4.0 / texture_size;
-			x_max_cam = Math::snapped(x_vec.dot(center) + radius + soft_shadow_expand, unit);
-			x_min_cam = Math::snapped(x_vec.dot(center) - radius - soft_shadow_expand, unit);
-			y_max_cam = Math::snapped(y_vec.dot(center) + radius + soft_shadow_expand, unit);
-			y_min_cam = Math::snapped(y_vec.dot(center) - radius - soft_shadow_expand, unit);
+			// traivell: сетка — от опорной точки рядом с каскадом (gx, gy — её начало в координатах света). Без поворота
+			// света это та же стабилизация, что от начала мира. При повороте сетка вращается вместе со сценой вокруг опоры,
+			// а не ползёт по ней со скоростью «угол × расстояние до начала мира» (стенд shadow_crawl_test: в 4 км
+			// от начала мира края теней перескакивали в 18–33 раза чаще). Опора переносится, когда каскад ушёл от неё
+			// дальше радиуса; фаза сетки при переносе сохраняется — скачка нет.
+			InstanceLightData::CascadeAnchor &anchor = light->cascade_anchors[i];
+			const bool same_unit = anchor.valid && Math::is_equal_approx(anchor.unit, unit);
+			if (!same_unit || anchor.pivot.distance_to(center) > radius) {
+				real_t px = 0;
+				real_t py = 0;
+				if (same_unit) {
+					px = Math::fposmod(x_vec.dot(anchor.pivot) + anchor.phase_x - x_vec.dot(center), unit);
+					py = Math::fposmod(y_vec.dot(anchor.pivot) + anchor.phase_y - y_vec.dot(center), unit);
+				}
+				anchor.pivot = center;
+				anchor.phase_x = px;
+				anchor.phase_y = py;
+				anchor.unit = unit;
+				anchor.valid = true;
+			}
+			const real_t gx = x_vec.dot(anchor.pivot) + anchor.phase_x;
+			const real_t gy = y_vec.dot(anchor.pivot) + anchor.phase_y;
+			x_max_cam = gx + Math::snapped(x_vec.dot(center) + radius + soft_shadow_expand - gx, unit);
+			x_min_cam = gx + Math::snapped(x_vec.dot(center) - radius - soft_shadow_expand - gx, unit);
+			y_max_cam = gy + Math::snapped(y_vec.dot(center) + radius + soft_shadow_expand - gy, unit);
+			y_min_cam = gy + Math::snapped(y_vec.dot(center) - radius - soft_shadow_expand - gy, unit);
 		}
 
 		//now that we know all ranges, we can proceed to make the light frustum planes, for culling octree

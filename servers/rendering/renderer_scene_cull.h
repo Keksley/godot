@@ -708,6 +708,18 @@ public:
 		uint32_t max_sdfgi_cascade = 2;
 		uint32_t cull_mask = 0xFFFFFFFF;
 
+		// traivell: опора сетки каскадов направленного света (см. _light_instance_setup_directional_shadow).
+		// Сетка выравнивается от точки рядом с каскадом, а не от начала мира: иначе при повороте света она ползёт по
+		// сцене со скоростью «угловая скорость × расстояние до начала мира» и края теней перескакивают каждый кадр.
+		struct CascadeAnchor {
+			Vector3 pivot;
+			real_t phase_x = 0;
+			real_t phase_y = 0;
+			real_t unit = 0;
+			bool valid = false;
+		};
+		CascadeAnchor cascade_anchors[4];
+
 	private:
 		// Instead of a single dirty flag, we maintain a count
 		// so that we can detect lights that are being made dirty
