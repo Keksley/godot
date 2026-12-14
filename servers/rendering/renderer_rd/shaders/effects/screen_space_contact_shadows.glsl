@@ -23,7 +23,9 @@ params;
 #ifndef READ_COUNT
 #define READ_COUNT 2
 #endif
+#ifndef SAMPLE_COUNT
 #define SAMPLE_COUNT ((READ_COUNT - 1) * WAVE_SIZE - 1)
+#endif
 #define HARD_SHADOW_SAMPLES 4
 #define FADE_OUT_SAMPLES 8
 

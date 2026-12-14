@@ -360,6 +360,9 @@ SSEffects::SSEffects() {
 			sscs_modes.push_back("\n#define READ_COUNT 2\n");
 			sscs_modes.push_back("\n#define READ_COUNT 3\n");
 			sscs_modes.push_back("\n#define READ_COUNT 4\n");
+			// Traidot: tiny contact shadows. Two reads are still needed (threads at the end of the wave sample the next
+			// block), but the march is 16 samples instead of 63.
+			sscs_modes.push_back("\n#define READ_COUNT 2\n#define SAMPLE_COUNT 16\n");
 			sscs.sscs_shader.initialize(sscs_modes);
 			sscs.sscs_shader_version = sscs.sscs_shader.version_create();
 
@@ -1868,7 +1871,7 @@ void SSEffects::screen_space_contact_shadows(Ref<RenderSceneBuffersRD> p_render_
 		Size2i bound_size = bound_end - bound_start;
 
 		RD::ComputeListID compute_list = RD::get_singleton()->compute_list_begin();
-		RD::get_singleton()->compute_list_bind_compute_pipeline(compute_list, sscs.sscs_pipelines[p_settings.quality].get_rid());
+		RD::get_singleton()->compute_list_bind_compute_pipeline(compute_list, sscs.sscs_pipelines[CLAMP(int(p_settings.quality), 0, int(SCREEN_SPACE_CONTACT_SHADOWS_MAX) - 1)].get_rid());
 
 		ScreenSpaceContactShadowsPushConstant push_constant;
 		push_constant.screen_size[0] = p_sscs_buffers.size.width;

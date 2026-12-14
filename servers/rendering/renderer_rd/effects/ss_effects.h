@@ -532,6 +532,9 @@ private:
 		SCREEN_SPACE_CONTACT_SHADOWS_LOW_QUALITY,
 		SCREEN_SPACE_CONTACT_SHADOWS_MEDIUM_QUALITY,
 		SCREEN_SPACE_CONTACT_SHADOWS_HIGH_QUALITY,
+		// Traidot: contact_shadow/shadow_length = 3 (Tiny). Deliberately not in RSE::ScreenSpaceContactShadowsLength
+		// (that header rebuilds the whole engine); the setting value is used as this pipeline index directly.
+		SCREEN_SPACE_CONTACT_SHADOWS_TINY,
 		SCREEN_SPACE_CONTACT_SHADOWS_MAX
 	};
 
