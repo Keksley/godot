@@ -1789,16 +1789,18 @@ void MeshStorage::_multimesh_update_motion_vectors_data_cache(MultiMesh *multime
 		multimesh->motion_vectors_previous_offset = multimesh->motion_vectors_current_offset;
 		multimesh->motion_vectors_current_offset = multimesh->instances - multimesh->motion_vectors_current_offset;
 		multimesh->motion_vectors_last_change = frame;
+		multimesh->motion_vectors_flipped_since_update = true;
 
 		if (multimesh->previous_data_cache_dirty_region_count > 0) {
 			uint8_t *data = (uint8_t *)multimesh->data_cache.ptrw();
 			uint32_t current_ofs = multimesh->motion_vectors_current_offset * multimesh->stride_cache * sizeof(float);
 			uint32_t previous_ofs = multimesh->motion_vectors_previous_offset * multimesh->stride_cache * sizeof(float);
-			uint32_t visible_instances = multimesh->visible_instances >= 0 ? multimesh->visible_instances : multimesh->instances;
-			uint32_t visible_region_count = visible_instances == 0 ? 0 : Math::division_round_up(visible_instances, (uint32_t)MULTIMESH_DIRTY_REGION_SIZE);
+			// Traivell: докопировать ВСЕ отличающиеся регионы, а не только видимые сейчас. Иначе регион, изменённый
+			// при большем visible_instances, оставался в новой половине старым и всплывал при росте окна.
+			uint32_t region_count = Math::division_round_up((uint32_t)multimesh->instances, (uint32_t)MULTIMESH_DIRTY_REGION_SIZE);
 			uint32_t region_size = multimesh->stride_cache * MULTIMESH_DIRTY_REGION_SIZE * sizeof(float);
 			uint32_t size = multimesh->stride_cache * (uint32_t)multimesh->instances * (uint32_t)sizeof(float);
-			for (uint32_t i = 0; i < visible_region_count; i++) {
+			for (uint32_t i = 0; i < region_count; i++) {
 				if (multimesh->previous_data_cache_dirty_regions[i]) {
 					uint32_t offset = i * region_size;
 					memcpy(data + current_ofs + offset, data + previous_ofs + offset, MIN(region_size, size - offset));
@@ -2169,6 +2171,7 @@ void MeshStorage::_multimesh_set_buffer(RID p_multimesh, const Vector<float> &p_
 			multimesh->motion_vectors_previous_offset = multimesh->motion_vectors_current_offset;
 			multimesh->motion_vectors_current_offset = multimesh->instances - multimesh->motion_vectors_current_offset;
 			multimesh->motion_vectors_last_change = frame;
+			multimesh->motion_vectors_flipped_since_update = true;
 		}
 	}
 
@@ -2333,10 +2336,23 @@ void MeshStorage::_update_dirty_multimeshes() {
 					}
 				}
 
-				memcpy(multimesh->previous_data_cache_dirty_regions, multimesh->data_cache_dirty_regions, data_cache_dirty_region_count * sizeof(bool));
+				if (!multimesh->motion_vectors_enabled || multimesh->motion_vectors_flipped_since_update) {
+					memcpy(multimesh->previous_data_cache_dirty_regions, multimesh->data_cache_dirty_regions, data_cache_dirty_region_count * sizeof(bool));
+					multimesh->previous_data_cache_dirty_region_count = multimesh->data_cache_dirty_region_count;
+				} else {
+					// Traivell: половины с прошлой обработки не менялись (кадр только с visible_instances или повторная
+					// обработка посреди кадра — её запускает, например, освобождение любого мультимеша). Список регионов,
+					// которыми текущая половина отличается от второй, накапливается до следующего переключения; замена
+					// теряла правки прошлого кадра, и после переключения рисовались нули/чужие строки.
+					uint32_t count = 0;
+					for (uint32_t i = 0; i < data_cache_dirty_region_count; i++) {
+						multimesh->previous_data_cache_dirty_regions[i] = multimesh->previous_data_cache_dirty_regions[i] || multimesh->data_cache_dirty_regions[i];
+						count += multimesh->previous_data_cache_dirty_regions[i] ? 1 : 0;
+					}
+					multimesh->previous_data_cache_dirty_region_count = count;
+				}
+				multimesh->motion_vectors_flipped_since_update = false;
 				memset(multimesh->data_cache_dirty_regions, 0, data_cache_dirty_region_count * sizeof(bool));
-
-				multimesh->previous_data_cache_dirty_region_count = multimesh->data_cache_dirty_region_count;
 				multimesh->data_cache_dirty_region_count = 0;
 			}
 
