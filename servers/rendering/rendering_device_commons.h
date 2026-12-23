@@ -1040,6 +1040,7 @@ public:
 		SUPPORTS_GPU_MAPPABLE_BUFFER,
 		SUPPORTS_XESS,
 		SUPPORTS_DLSS,
+		SUPPORTS_FSR3,
 	};
 
 	enum SubgroupOperations {

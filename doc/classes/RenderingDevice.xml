@@ -2866,6 +2866,9 @@
 		<constant name="SUPPORTS_DLSS" value="17" enum="Features">
 			Support for NVIDIA DLSS super resolution ([constant RenderingServer.VIEWPORT_SCALING_3D_MODE_DLSS]): an NVIDIA RTX GPU on the Vulkan driver (Linux and Windows) or the Direct3D 12 driver (Windows), with NVIDIA's NGX available (Linux: an engine build made with NVIDIA's DLSS SDK; Windows: the [code]traidot_ngx.dll[/code] bridge found) and NVIDIA's runtime library found.
 		</constant>
+		<constant name="SUPPORTS_FSR3" value="18" enum="Features">
+			Support for AMD FSR super resolution newer than FSR 2 ([constant RenderingServer.VIEWPORT_SCALING_3D_MODE_FSR3]): the Vulkan driver on Windows x86_64 with AMD FidelityFX SDK 2.4.0's [code]amd_fidelityfx_loader_vk.dll[/code] and [code]amd_fidelityfx_upscaler_vk.dll[/code] found and a GPU one of the bundled providers (FSR Upscaling 4.1.2, FSR 3.1.6 or FSR 2) can run on. The FidelityFX API selects the newest provider the GPU supports.
+		</constant>
 		<constant name="LIMIT_MAX_BOUND_UNIFORM_SETS" value="0" enum="Limit">
 			Maximum number of uniform sets that can be bound at a given time.
 		</constant>

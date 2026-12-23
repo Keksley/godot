@@ -132,6 +132,15 @@ void RenderForwardClustered::RenderBufferDataForwardClustered::ensure_xess(Rende
 }
 #endif
 
+#ifdef FSR3_ENABLED
+void RenderForwardClustered::RenderBufferDataForwardClustered::ensure_fsr3(RendererRD::FSR3Effect *p_effect) {
+	if (fsr3_context == nullptr) {
+		fsr3_effect = p_effect;
+		fsr3_context = p_effect->create_context(render_buffers->get_internal_size(), render_buffers->get_target_size());
+	}
+}
+#endif
+
 void RenderForwardClustered::RenderBufferDataForwardClustered::free_data() {
 	// JIC, should already have been cleared
 	if (render_buffers) {
@@ -171,6 +180,13 @@ void RenderForwardClustered::RenderBufferDataForwardClustered::free_data() {
 	if (xess_context) {
 		xess_effect->free_context(xess_context);
 		xess_context = nullptr;
+	}
+#endif
+
+#ifdef FSR3_ENABLED
+	if (fsr3_context) {
+		fsr3_effect->free_context(fsr3_context);
+		fsr3_context = nullptr;
 	}
 #endif
 
@@ -1901,6 +1917,7 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
 		SCALE_MFX,
 		SCALE_XESS,
 		SCALE_DLSS,
+		SCALE_FSR3,
 	} scale_type = SCALE_NONE;
 
 	switch (rb->get_scaling_3d_mode()) {
@@ -1924,6 +1941,13 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
 		case RSE::VIEWPORT_SCALING_3D_MODE_DLSS:
 #ifdef DLSS_ENABLED
 			scale_type = dlss_effect ? SCALE_DLSS : SCALE_NONE;
+#else
+			scale_type = SCALE_NONE;
+#endif
+			break;
+		case RSE::VIEWPORT_SCALING_3D_MODE_FSR3:
+#ifdef FSR3_ENABLED
+			scale_type = fsr3_effect ? SCALE_FSR3 : SCALE_NONE;
 #else
 			scale_type = SCALE_NONE;
 #endif
@@ -2372,8 +2396,8 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
 		RD::get_singleton()->draw_command_end_label();
 
 		if (using_motion_pass) {
-			if (scale_type == SCALE_MFX || scale_type == SCALE_XESS || scale_type == SCALE_DLSS) {
-				// MetalFX, XeSS and DLSS take no "invalid" motion vectors (FSR 2.2
+			if (scale_type == SCALE_MFX || scale_type == SCALE_XESS || scale_type == SCALE_DLSS || scale_type == SCALE_FSR3) {
+				// MetalFX, XeSS, DLSS and FSR take no "invalid" motion vectors (FSR 2.2
 				// derives them from depth itself): store the camera's motion for the
 				// static geometry the motion pass leaves out.
 				motion_vectors_store->process(rb,
@@ -2735,6 +2759,34 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
 				params.jitter = p_render_data->scene_data->taa_jitter * Vector2(rb->get_internal_size()) * 0.5f;
 				params.delta_time = float(time_step);
 				dlss_effect->upscale(rb_data->get_dlss_context(), params);
+			}
+
+			RD::get_singleton()->draw_command_end_label();
+#endif
+		} else if (scale_type == SCALE_FSR3) {
+#ifdef FSR3_ENABLED
+			rb_data->ensure_fsr3(fsr3_effect);
+
+			RD::get_singleton()->draw_command_begin_label("FSR");
+			RENDER_TIMESTAMP("FSR");
+
+			for (uint32_t v = 0; v < rb->get_view_count(); v++) {
+				RendererRD::FSR3Effect::Parameters params;
+				params.context = rb_data->get_fsr3_context();
+				params.color = rb->get_internal_texture(v);
+				params.depth = rb->get_depth_texture(v);
+				params.velocity = rb->get_velocity_buffer(false, v);
+				params.output = rb->get_upscaled_texture(v);
+				// The same jitter as FSR 2/XeSS/DLSS, in render pixels.
+				params.jitter = p_render_data->scene_data->taa_jitter * Vector2(rb->get_internal_size()) * 0.5f;
+				params.delta_time = float(time_step);
+				params.sharpness = CLAMP(1.0f - (rb->get_fsr_sharpness() / 2.0f), 0.0f, 1.0f);
+				real_t fov = p_render_data->scene_data->cam_projection.get_fov();
+				real_t aspect = p_render_data->scene_data->cam_projection.get_aspect();
+				params.fovy = p_render_data->scene_data->cam_projection.get_fovy(fov, 1.0 / aspect);
+				params.z_near = p_render_data->scene_data->z_near;
+				params.z_far = p_render_data->scene_data->z_far;
+				fsr3_effect->upscale(params);
 			}
 
 			RD::get_singleton()->draw_command_end_label();
@@ -5492,7 +5544,7 @@ RenderForwardClustered::RenderForwardClustered() {
 	taa = memnew(RendererRD::TAA);
 	fsr2_effect = memnew(RendererRD::FSR2Effect);
 	ss_effects = memnew(RendererRD::SSEffects);
-#if defined(METAL_MFXTEMPORAL_ENABLED) || defined(XESS_ENABLED)
+#if defined(METAL_MFXTEMPORAL_ENABLED) || defined(XESS_ENABLED) || defined(FSR3_ENABLED)
 	motion_vectors_store = memnew(RendererRD::MotionVectorsStore);
 #endif
 #ifdef METAL_MFXTEMPORAL_ENABLED
@@ -5511,6 +5563,12 @@ RenderForwardClustered::RenderForwardClustered() {
 		}
 		dlss_effect = memnew(RendererRD::DLSSEffect);
 	}
+#endif
+#ifdef FSR3_ENABLED
+	fsr3_effect = memnew(RendererRD::FSR3Effect);
+	// The first SUPPORTS_FSR3 query makes a test context on the device: make it here, at start-up, so that scripts
+	// asking later (from the main thread, while the renderer runs on its own) only read the cached answer.
+	RD::get_singleton()->has_feature(RD::SUPPORTS_FSR3);
 #endif
 }
 
@@ -5541,6 +5599,13 @@ RenderForwardClustered::~RenderForwardClustered() {
 	if (dlss_effect) {
 		memdelete(dlss_effect);
 		dlss_effect = nullptr;
+	}
+#endif
+
+#ifdef FSR3_ENABLED
+	if (fsr3_effect) {
+		memdelete(fsr3_effect);
+		fsr3_effect = nullptr;
 	}
 #endif
 

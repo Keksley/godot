@@ -491,6 +491,11 @@ def configure_msvc(env: "SConsEnvironment"):
     if (env["vulkan"] or env["d3d12"]) and env["arch"] == "x86_64":
         env.AppendUnique(CPPDEFINES=["XESS_ENABLED"])
 
+    # AMD FSR Upscaling (FSR 4/3.1/2) through the FidelityFX API 2.4.0 Vulkan
+    # loader; the signed DLLs are loaded at run time (drivers/fsr3).
+    if env["vulkan"] and env["arch"] == "x86_64":
+        env.AppendUnique(CPPDEFINES=["FSR3_ENABLED"])
+
     # NVIDIA DLSS through NGX, whose library is MSVC-only: the bridge (drivers/ngx/ngx_bridge.cpp) is built
     # with MSVC as traidot_ngx.dll and loaded at run time, so the engine needs no NVIDIA headers or libraries.
     if (env["vulkan"] or env["d3d12"]) and env["arch"] == "x86_64":
@@ -917,6 +922,11 @@ def configure_mingw(env: "SConsEnvironment"):
     # Intel XeSS, loaded from libxess.dll at run time (drivers/xess); Intel ships it for x86_64 only.
     if (env["vulkan"] or env["d3d12"]) and env["arch"] == "x86_64":
         env.AppendUnique(CPPDEFINES=["XESS_ENABLED"])
+
+    # AMD FSR Upscaling (FSR 4/3.1/2) through the FidelityFX API 2.4.0 Vulkan
+    # loader; the signed DLLs are loaded at run time (drivers/fsr3).
+    if env["vulkan"] and env["arch"] == "x86_64":
+        env.AppendUnique(CPPDEFINES=["FSR3_ENABLED"])
 
     # NVIDIA DLSS through NGX, whose library is MSVC-only: the bridge (drivers/ngx/ngx_bridge.cpp) is built
     # with MSVC as traidot_ngx.dll and loaded at run time, so the engine needs no NVIDIA headers or libraries.

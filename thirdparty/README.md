@@ -1389,6 +1389,23 @@ Patches:
 - `0001-missing-stdlib-include.patch` ([GH-126238](https://github.com/godotengine/godot/pull/126238))
 
 
+## amd-fsr3
+
+- Upstream: https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK
+- Version: 2.4.0 (tag `v2.4.0`, 2026-10-28)
+- License: MIT for the API/upscaler headers (`LICENSE.md`); the signed runtime DLLs are under AMD's binary redistribution licence in the same file (ship it and `THIRD_PARTY_NOTICES.md` with the game)
+- Files extracted from upstream source:
+  - `Kits/FidelityFX/api/include/ffx_api.h`, `ffx_api_types.h`, `vk/ffx_api_vk.h`
+  - `Kits/FidelityFX/upscalers/include/ffx_upscale.h` (its two `#include` paths flattened to the `include/` layout)
+  - `Kits/FidelityFX/docs/license.md` (`LICENSE.md`), `3rdpartynotice.md` (`THIRD_PARTY_NOTICES.md`)
+- The runtime is not linked and not in this directory: the engine loads
+  `amd_fidelityfx_loader_vk.dll` and `amd_fidelityfx_upscaler_vk.dll` from
+  `bin/` (beside the editor, or beside an exported game). The loader contains
+  the providers for FSR Upscaling 4.1.2, FSR 3.1.6 and FSR 2; the FidelityFX
+  API picks the newest the GPU supports (see `drivers/fsr3`,
+  `renderer_rd/effects/fsr3.*`).
+
+
 ## xess
 
 - Upstream: https://github.com/intel/xess

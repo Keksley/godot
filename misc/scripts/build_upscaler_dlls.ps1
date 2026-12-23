@@ -5,17 +5,21 @@
 #                      this repository.
 #   nvngx_dlss.dll   - NVIDIA's DLSS runtime, copied from the same SDK (lib/Windows_x86_64/rel).
 #   libxess.dll      - Intel's XeSS runtime, copied from the XeSS SDK (bin); same version as thirdparty/xess.
+#   amd_fidelityfx_loader_vk.dll, amd_fidelityfx_upscaler_vk.dll - AMD's signed Vulkan FidelityFX API loader and
+#                      upscaler runtime (FSR 4.1.2 / 3.1.6 / 2), copied from FidelityFX SDK 2.4.0
+#                      (Kits/FidelityFX/signedbin).
 #
 # The engine looks for them beside its executable (editor, exported game) and in the project's folder.
 #
 #   powershell -ExecutionPolicy Bypass -File misc/scripts/build_upscaler_dlls.ps1 `
-#       -DlssSdk C:/sdk/DLSS -XessSdk C:/sdk/XeSS_SDK -OutDir bin
+#       -DlssSdk C:/sdk/DLSS -XessSdk C:/sdk/XeSS_SDK -FsrSdk C:/sdk/fidelityfx-2.4.0 -OutDir bin
 #
 # Either SDK may be left out; that mode then stays unavailable (it falls back to FSR 2).
 
 param(
 	[string]$DlssSdk = "",
 	[string]$XessSdk = "",
+	[string]$FsrSdk = "",
 	[string]$OutDir = (Join-Path $PSScriptRoot "..\..\bin")
 )
 
@@ -60,4 +64,16 @@ if ($XessSdk -ne "") {
 	if (-not (Test-Path $xess)) { throw "XeSS SDK: $xess not found." }
 	Copy-Item $xess $OutDir -Force
 	Write-Host "XeSS: libxess.dll in $OutDir"
+}
+
+if ($FsrSdk -ne "") {
+	$FsrSdk = (Resolve-Path $FsrSdk).Path
+	foreach ($name in @("amd_fidelityfx_loader_vk.dll", "amd_fidelityfx_upscaler_vk.dll")) {
+		$src = Join-Path $FsrSdk "Kits\FidelityFX\signedbin\$name"
+		if (-not (Test-Path $src)) { throw "FidelityFX SDK: $src not found." }
+		Copy-Item $src $OutDir -Force
+		Write-Host "FSR: $name in $OutDir"
+	}
+	$license = Join-Path $FsrSdk "Kits\FidelityFX\docs\license.md"
+	if (Test-Path $license) { Copy-Item $license (Join-Path $OutDir "amd-fidelityfx-LICENSE.md") -Force }
 }

@@ -49,6 +49,9 @@
 #ifdef XESS_ENABLED
 #include "servers/rendering/renderer_rd/effects/xess.h"
 #endif
+#ifdef FSR3_ENABLED
+#include "servers/rendering/renderer_rd/effects/fsr3.h"
+#endif
 
 #define RB_SCOPE_FORWARD_CLUSTERED SNAME("forward_clustered")
 
@@ -110,6 +113,10 @@ public:
 		RendererRD::XeSSEffect *xess_effect = nullptr;
 		RendererRD::XeSSContext *xess_context = nullptr;
 #endif
+#ifdef FSR3_ENABLED
+		RendererRD::FSR3Effect *fsr3_effect = nullptr;
+		RendererRD::FSR3Context *fsr3_context = nullptr;
+#endif
 
 	public:
 		ClusterBuilderRD *cluster_builder = nullptr;
@@ -170,6 +177,10 @@ public:
 #ifdef XESS_ENABLED
 		void ensure_xess(RendererRD::XeSSEffect *p_effect);
 		RendererRD::XeSSContext *get_xess_context() const { return xess_context; }
+#endif
+#ifdef FSR3_ENABLED
+		void ensure_fsr3(RendererRD::FSR3Effect *p_effect);
+		RendererRD::FSR3Context *get_fsr3_context() const { return fsr3_context; }
 #endif
 
 		RID get_color_only_fb();
@@ -791,6 +802,9 @@ private:
 #endif
 #ifdef XESS_ENABLED
 	RendererRD::XeSSEffect *xess_effect = nullptr;
+#endif
+#ifdef FSR3_ENABLED
+	RendererRD::FSR3Effect *fsr3_effect = nullptr;
 #endif
 	RendererRD::MotionVectorsStore *motion_vectors_store = nullptr;
 #ifdef DLSS_ENABLED

@@ -1,0 +1,9 @@
+#!/usr/bin/env python
+from misc.utility.scons_hints import *
+
+Import("env")
+
+env_fsr3 = env.Clone()
+
+# FidelityFX API headers are in thirdparty/amd-fsr3/include (MIT).
+env_fsr3.add_source_files(env.drivers_sources, "*.cpp")

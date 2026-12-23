@@ -802,6 +802,21 @@ public:
 #endif
 
 	/**************/
+	/**** FSR3 ****/
+	/**************/
+
+#ifdef FSR3_ENABLED
+private:
+	int8_t fsr3_support = -1; // Unknown until has_feature(SUPPORTS_FSR3) is asked.
+	bool _fsr3_is_supported();
+
+public:
+	virtual void *fsr3_context_create(const FSR3ContextCreateInfo &p_info) override final;
+	virtual void fsr3_context_free(void *p_context) override final;
+	virtual void command_fsr3_execute(CommandBufferID p_cmd_buffer, void *p_context, const FSR3ExecuteInfo &p_info) override final;
+#endif
+
+	/**************/
 	/**** DLSS ****/
 	/**************/
 

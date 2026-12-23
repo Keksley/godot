@@ -854,6 +854,42 @@ public:
 	virtual void command_xess_execute(CommandBufferID p_cmd_buffer, void *p_context, const XeSSExecuteInfo &p_info) {}
 
 	/**************/
+	/**** FSR3 ****/
+	/**************/
+
+	// AMD FSR Upscaling (FSR 4.1.2, FSR 3.1.6 or FSR 2, the newest provider
+	// the FidelityFX API 2.4.0 selects for the GPU), in the drivers that report
+	// SUPPORTS_FSR3 (Vulkan on Windows x86_64). A context serves one render and
+	// output size; free it only once the GPU is done with every frame that used it.
+	struct FSR3ContextCreateInfo {
+		Size2i render_size;
+		Size2i output_size;
+	};
+
+	struct FSR3ExecuteInfo {
+		TextureID color; // Render resolution, linear HDR.
+		TextureID depth; // Render resolution, reversed Z.
+		TextureID velocity; // Render resolution, current to previous position, in UV.
+		TextureID output; // Output size, a storage image.
+		TextureID exposure; // Optional 1x1 exposure (invalid key if unused).
+		Size2i render_size;
+		Size2i upscale_size;
+		Vector2 jitter; // Render pixels.
+		float frame_time_ms = 0.0f;
+		float sharpness = 0.0f; // 0..1; 0 disables sharpening.
+		float z_near = 0.05f;
+		float z_far = 4000.0f;
+		float fovy = 1.0f; // Vertical FOV, radians.
+		bool reset = false;
+	};
+
+	virtual void *fsr3_context_create(const FSR3ContextCreateInfo &p_info) { return nullptr; }
+	virtual void fsr3_context_free(void *p_context) {}
+	// Inside a driver callback: the render graph has put the inputs in a
+	// shader-read layout and the output in a storage layout.
+	virtual void command_fsr3_execute(CommandBufferID p_cmd_buffer, void *p_context, const FSR3ExecuteInfo &p_info) {}
+
+	/**************/
 	/**** DLSS ****/
 	/**************/
 

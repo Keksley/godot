@@ -43,6 +43,11 @@
 
 #include <xess_vk.h>
 #endif
+#ifdef FSR3_ENABLED
+#include "drivers/fsr3/fsr3_library.h"
+
+#include <vk/ffx_api_vk.h>
+#endif
 
 #include <thirdparty/misc/smolv.h>
 
@@ -7486,6 +7491,208 @@ void RenderingDeviceDriverVulkan::command_xess_execute(CommandBufferID p_cmd_buf
 #endif // XESS_ENABLED
 
 /**************/
+/**** FSR3 ****/
+/**************/
+
+#ifdef FSR3_ENABLED
+
+static VkDeviceContext _fsr3_device_context(VkDevice p_device, VkPhysicalDevice p_physical_device, PFN_vkGetDeviceProcAddr p_device_proc_addr) {
+	VkDeviceContext device_context = {};
+	device_context.vkDevice = p_device;
+	device_context.vkPhysicalDevice = p_physical_device;
+	device_context.vkDeviceProcAddr = p_device_proc_addr;
+	return device_context;
+}
+
+static ffxReturnCode_t _fsr3_create_context(FSR3Library &p_library, const VkDeviceContext &p_device_context, Size2i p_render_size, Size2i p_output_size, uint64_t p_override_version, ffxContext *r_context, String *r_provider) {
+	ffxCreateBackendVKDesc backend = {};
+	backend.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_BACKEND_VK;
+	backend.deviceContext = p_device_context;
+
+	ffxCreateContextDescUpscaleVersion version = {};
+	version.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE_VERSION;
+	version.version = FFX_UPSCALER_VERSION;
+
+	ffxOverrideVersion override_version = {};
+	override_version.header.type = FFX_API_DESC_TYPE_OVERRIDE_VERSION;
+	override_version.versionId = p_override_version;
+
+	ffxCreateContextDescUpscale create = {};
+	create.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE;
+	create.flags = FFX_UPSCALE_ENABLE_HIGH_DYNAMIC_RANGE | FFX_UPSCALE_ENABLE_DEPTH_INVERTED | FFX_UPSCALE_ENABLE_AUTO_EXPOSURE;
+	create.maxRenderSize = { (uint32_t)p_render_size.width, (uint32_t)p_render_size.height };
+	create.maxUpscaleSize = { (uint32_t)p_output_size.width, (uint32_t)p_output_size.height };
+
+	create.header.pNext = &version.header;
+	version.header.pNext = &backend.header;
+	if (p_override_version != 0) {
+		override_version.header.pNext = &backend.header;
+		version.header.pNext = &override_version.header;
+	}
+
+	*r_context = nullptr;
+	ffxReturnCode_t result = p_library.CreateContext(r_context, &create.header, nullptr);
+	if (result != FFX_API_RETURN_OK || *r_context == nullptr) {
+		return result != FFX_API_RETURN_OK ? result : FFX_API_RETURN_ERROR_RUNTIME_ERROR;
+	}
+	if (r_provider != nullptr) {
+		ffxQueryGetProviderVersion query = {};
+		query.header.type = FFX_API_QUERY_DESC_TYPE_GET_PROVIDER_VERSION;
+		if (p_library.Query(r_context, &query.header) == FFX_API_RETURN_OK && query.versionName != nullptr) {
+			*r_provider = String::utf8(query.versionName);
+		} else {
+			*r_provider = "unknown";
+		}
+	}
+	return FFX_API_RETURN_OK;
+}
+
+static ffxContext _fsr3_create_best_context(FSR3Library &p_library, const VkDeviceContext &p_device_context, Size2i p_render_size, Size2i p_output_size, String *r_provider) {
+	ffxContext context = nullptr;
+	String provider;
+	ffxReturnCode_t result = _fsr3_create_context(p_library, p_device_context, p_render_size, p_output_size, 0, &context, &provider);
+	if (result == FFX_API_RETURN_OK && context != nullptr) {
+		if (r_provider != nullptr) {
+			*r_provider = provider;
+		}
+		return context;
+	}
+	print_verbose(vformat("FSR3: default context creation failed (%s), trying explicit providers.", FSR3Library::result_to_string(result)));
+
+	// Version ids come from the query; the API forbids hard-coding them. The
+	// default call above already tries the newest supported version (including
+	// driver-provided ones), so this loop is only a fallback for a provider
+	// that fails to create a context on its own.
+	uint64_t version_count = 0;
+	ffxQueryDescGetVersions query = {};
+	query.header.type = FFX_API_QUERY_DESC_TYPE_GET_VERSIONS;
+	query.createDescType = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE;
+	query.device = (void *)&p_device_context; // The API expects a pointer to VkDeviceContext.
+	query.outputCount = &version_count;
+	ffxReturnCode_t query_result = p_library.Query(nullptr, &query.header);
+	if (query_result != FFX_API_RETURN_OK || version_count == 0) {
+		print_verbose(vformat("FSR3: version query failed or returned no versions (%s).", FSR3Library::result_to_string(query_result)));
+		return nullptr;
+	}
+	Vector<uint64_t> version_ids;
+	version_ids.resize((int)version_count);
+	Vector<const char *> version_names;
+	version_names.resize((int)version_count);
+	query.versionIds = version_ids.ptrw();
+	query.versionNames = version_names.ptrw();
+	query_result = p_library.Query(nullptr, &query.header);
+	if (query_result != FFX_API_RETURN_OK) {
+		return nullptr;
+	}
+	for (uint64_t i = 0; i < version_count; i++) {
+		String candidate_provider;
+		result = _fsr3_create_context(p_library, p_device_context, p_render_size, p_output_size, version_ids[i], &context, &candidate_provider);
+		if (result == FFX_API_RETURN_OK && context != nullptr) {
+			print_verbose(vformat("FSR3: using explicit provider '%s'.", candidate_provider));
+			if (r_provider != nullptr) {
+				*r_provider = candidate_provider;
+			}
+			return context;
+		}
+	}
+	print_verbose("FSR3: no FidelityFX upscaler provider could create a context.");
+	return nullptr;
+}
+
+bool RenderingDeviceDriverVulkan::_fsr3_is_supported() {
+	if (fsr3_support >= 0) {
+		return fsr3_support == 1;
+	}
+	fsr3_support = 0;
+	FSR3Library &lib = FSR3Library::get();
+	if (!lib.load()) {
+		return false;
+	}
+	VkDeviceContext device_context = _fsr3_device_context(vk_device, physical_device, context_driver->functions_get().GetDeviceProcAddr);
+	if (device_context.vkDevice == VK_NULL_HANDLE || device_context.vkPhysicalDevice == VK_NULL_HANDLE || device_context.vkDeviceProcAddr == nullptr) {
+		return false;
+	}
+	String provider;
+	ffxContext context = _fsr3_create_best_context(lib, device_context, Size2i(1280, 720), Size2i(1920, 1080), &provider);
+	if (context == nullptr) {
+		print_verbose("FSR3 is not available on this GPU with Vulkan.");
+		return false;
+	}
+	print_verbose(vformat("FSR3 %s is available on Vulkan.", provider));
+	lib.DestroyContext(&context, nullptr);
+	fsr3_support = 1;
+	return true;
+}
+
+void *RenderingDeviceDriverVulkan::fsr3_context_create(const FSR3ContextCreateInfo &p_info) {
+	ERR_FAIL_COND_V(!_fsr3_is_supported(), nullptr);
+	FSR3Library &lib = FSR3Library::get();
+	VkDeviceContext device_context = _fsr3_device_context(vk_device, physical_device, context_driver->functions_get().GetDeviceProcAddr);
+	String provider;
+	ffxContext context = _fsr3_create_best_context(lib, device_context, p_info.render_size, p_info.output_size, &provider);
+	ERR_FAIL_NULL_V_MSG(context, nullptr, "FSR: creating a context failed.");
+	print_verbose(vformat("FSR3: %s context %dx%d -> %dx%d.", provider, p_info.render_size.width, p_info.render_size.height, p_info.output_size.width, p_info.output_size.height));
+	return context;
+}
+
+void RenderingDeviceDriverVulkan::fsr3_context_free(void *p_context) {
+	if (p_context == nullptr) {
+		return;
+	}
+	ffxContext context = p_context;
+	FSR3Library::get().DestroyContext(&context, nullptr);
+}
+
+void RenderingDeviceDriverVulkan::command_fsr3_execute(CommandBufferID p_cmd_buffer, void *p_context, const FSR3ExecuteInfo &p_info) {
+	const CommandBufferInfo *command_buffer = (const CommandBufferInfo *)p_cmd_buffer.id;
+	auto make_resource = [](TextureID p_texture, uint32_t p_state) -> FfxApiResource {
+		const TextureInfo *tex_info = (const TextureInfo *)p_texture.id;
+		if (tex_info == nullptr) {
+			return FfxApiResource();
+		}
+		VkImage image = tex_info->vk_view_create_info.image;
+		if (image == VK_NULL_HANDLE) {
+			return FfxApiResource();
+		}
+		FfxApiResourceDescription description = ffxApiGetImageResourceDescriptionVK(image, tex_info->vk_create_info, 0);
+		return ffxApiGetResourceVK((void *)image, description, p_state);
+	};
+
+	ffxDispatchDescUpscale dispatch = {};
+	dispatch.header.type = FFX_API_DISPATCH_DESC_TYPE_UPSCALE;
+	dispatch.commandList = (void *)command_buffer->vk_command_buffer;
+	dispatch.color = make_resource(p_info.color, FFX_API_RESOURCE_STATE_COMPUTE_READ);
+	dispatch.depth = make_resource(p_info.depth, FFX_API_RESOURCE_STATE_COMPUTE_READ);
+	dispatch.motionVectors = make_resource(p_info.velocity, FFX_API_RESOURCE_STATE_COMPUTE_READ);
+	if (p_info.exposure.id != 0) {
+		dispatch.exposure = make_resource(p_info.exposure, FFX_API_RESOURCE_STATE_COMPUTE_READ);
+	}
+	dispatch.output = make_resource(p_info.output, FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
+	dispatch.jitterOffset = { p_info.jitter.x, p_info.jitter.y };
+	dispatch.motionVectorScale = { (float)p_info.render_size.width, (float)p_info.render_size.height };
+	dispatch.renderSize = { (uint32_t)p_info.render_size.width, (uint32_t)p_info.render_size.height };
+	dispatch.upscaleSize = { (uint32_t)p_info.upscale_size.width, (uint32_t)p_info.upscale_size.height };
+	dispatch.enableSharpening = p_info.sharpness > 1e-6f;
+	dispatch.sharpness = p_info.sharpness;
+	dispatch.frameTimeDelta = p_info.frame_time_ms;
+	dispatch.preExposure = 1.0f;
+	dispatch.reset = p_info.reset;
+	dispatch.cameraNear = p_info.z_near;
+	dispatch.cameraFar = p_info.z_far;
+	dispatch.cameraFovAngleVertical = p_info.fovy;
+	dispatch.viewSpaceToMetersFactor = 1.0f;
+	dispatch.flags = 0;
+
+	ffxContext context = p_context;
+	ffxReturnCode_t result = FSR3Library::get().Dispatch(&context, &dispatch.header);
+	if (result != FFX_API_RETURN_OK) {
+		ERR_PRINT_ONCE(vformat("FSR3: recording the upscale failed (%s).", FSR3Library::result_to_string(result)));
+	}
+}
+
+#endif // FSR3_ENABLED
+
+/**************/
 /**** DLSS ****/
 /**************/
 
@@ -7823,6 +8030,10 @@ bool RenderingDeviceDriverVulkan::has_feature(Features p_feature) {
 #ifdef XESS_ENABLED
 		case SUPPORTS_XESS:
 			return _xess_is_supported();
+#endif
+#ifdef FSR3_ENABLED
+		case SUPPORTS_FSR3:
+			return _fsr3_is_supported();
 #endif
 		default:
 			return false;
